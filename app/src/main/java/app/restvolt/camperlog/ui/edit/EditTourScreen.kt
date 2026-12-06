@@ -317,7 +317,7 @@ private fun TourForm(
 
     LaunchedEffect(state.validationAttempt) {
         state.errors.keys.minByOrNull(TourField::ordinal)?.let { field ->
-            runCatching { focus.getValue(field).requestFocus() }
+            val _ = runCatching { focus.getValue(field).requestFocus() }
         }
     }
 

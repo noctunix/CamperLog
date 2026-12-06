@@ -69,7 +69,7 @@ class NavLabelsFontScaleTest {
         val action = checkNotNull(fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action) {
             "Kein GetTextLayoutResult auf diesem Knoten"
         }
-        action.invoke(results)
+        val _ = action.invoke(results)
         return results.single()
     }
 }

@@ -313,14 +313,14 @@ class RepairEditViewModel(
             when {
                 state.isNew && (discardConfirmed || state.isUnmodifiedNewRepairDraft()) -> deleteNewRepairDraft()
                 !state.isNew && discardConfirmed -> revertToOpenedRepair()
-                state.isDirty -> runCatching { attemptPersist() }
+                state.isDirty -> { val _ = runCatching { attemptPersist() } }
             }
         }
     }
 
     /** Löscht die automatisch angelegte, noch nicht sinnvoll befüllte bzw. explizit verworfene neue Reparatur (mit ihren Anhängen) wieder. */
     private suspend fun deleteNewRepairDraft() {
-        original?.id?.let { id -> runCatching { repository.deleteRepair(id) } }
+        original?.id?.let { id -> val _ = runCatching { repository.deleteRepair(id) } }
         savedStateHandle.remove<SavedState>(DRAFT_KEY)
     }
 

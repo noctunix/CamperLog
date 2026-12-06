@@ -583,14 +583,14 @@ class EditStationViewModel(
             when {
                 state.isNew && discardConfirmed -> deleteNewStationDraft()
                 !state.isNew && discardConfirmed -> revertToOpenedStation()
-                state.isDirty -> runCatching { attemptPersist() }
+                state.isDirty -> { val _ = runCatching { attemptPersist() } }
             }
         }
     }
 
     /** Löscht die explizit verworfene neue Station (mit ihren Anhängen) wieder. */
     private suspend fun deleteNewStationDraft() {
-        original?.id?.let { id -> runCatching { repository.delete(id) } }
+        original?.id?.let { id -> val _ = runCatching { repository.delete(id) } }
         savedStateHandle.remove<SavedState>(DRAFT_KEY)
     }
 

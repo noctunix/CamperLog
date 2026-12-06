@@ -283,14 +283,14 @@ class DiaryEditViewModel(
             when {
                 state.isNew && (discardConfirmed || state.isUnmodifiedNewDiaryEntryDraft()) -> deleteNewEntryDraft()
                 !state.isNew && discardConfirmed -> revertToOpenedEntry()
-                state.isDirty -> runCatching { attemptPersist() }
+                state.isDirty -> { val _ = runCatching { attemptPersist() } }
             }
         }
     }
 
     /** Löscht den automatisch angelegten, noch nicht sinnvoll befüllten bzw. explizit verworfenen neuen Eintrag wieder. */
     private suspend fun deleteNewEntryDraft() {
-        original?.id?.let { id -> runCatching { repository.delete(id) } }
+        original?.id?.let { id -> val _ = runCatching { repository.delete(id) } }
         savedStateHandle.remove<SavedState>(DRAFT_KEY)
     }
 

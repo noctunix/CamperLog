@@ -45,7 +45,7 @@ class FileDiagnosticsLogRepository(context: Context) : DiagnosticsLogRepository 
     override suspend fun clear() {
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                runCatching { file.delete() }
+                val _ = runCatching { file.delete() }
                 state.value = emptyList()
             }
         }

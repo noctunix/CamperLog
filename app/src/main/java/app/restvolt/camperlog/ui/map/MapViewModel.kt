@@ -102,7 +102,7 @@ private class LruTileCache(private val capacity: Int) {
         if (entries.size > capacity) {
             val oldest = entries.keys.iterator()
             if (oldest.hasNext()) {
-                oldest.next()
+                val _ = oldest.next()
                 oldest.remove()
             }
         }

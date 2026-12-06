@@ -281,7 +281,7 @@ class EditVehicleViewModel(
             when {
                 state.isNew && (discardConfirmed || state.isUnmodifiedNewVehicleDraft()) -> deleteNewVehicleDraft()
                 !state.isNew && discardConfirmed -> revertToOpenedVehicle()
-                state.isDirty -> runCatching { attemptPersist() }
+                state.isDirty -> { val _ = runCatching { attemptPersist() } }
             }
         }
     }
@@ -293,7 +293,7 @@ class EditVehicleViewModel(
      * als letztes verbliebenes Fahrzeug ab.
      */
     private suspend fun deleteNewVehicleDraft() {
-        original?.id?.let { id -> runCatching { repository.delete(id) } }
+        original?.id?.let { id -> val _ = runCatching { repository.delete(id) } }
         savedStateHandle.remove<SavedState>(DRAFT_KEY)
     }
 

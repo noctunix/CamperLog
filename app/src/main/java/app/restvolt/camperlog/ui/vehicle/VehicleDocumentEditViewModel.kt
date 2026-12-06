@@ -249,14 +249,14 @@ class VehicleDocumentEditViewModel(
             when {
                 state.isNew && (discardConfirmed || state.isUnmodifiedNewDocumentDraft()) -> deleteNewDocumentDraft()
                 !state.isNew && discardConfirmed -> revertToOpenedDocument()
-                state.isDirty -> runCatching { attemptPersist() }
+                state.isDirty -> { val _ = runCatching { attemptPersist() } }
             }
         }
     }
 
     /** Löscht das automatisch angelegte, noch nicht sinnvoll befüllte bzw. explizit verworfene neue Dokument (mit seinen Anhängen) wieder. */
     private suspend fun deleteNewDocumentDraft() {
-        original?.id?.let { id -> runCatching { repository.delete(id) } }
+        original?.id?.let { id -> val _ = runCatching { repository.delete(id) } }
         savedStateHandle.remove<SavedState>(DRAFT_KEY)
     }
 

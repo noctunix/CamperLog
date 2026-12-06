@@ -146,7 +146,7 @@ class CamperLogApp : Application() {
     private fun installCrashLogging() {
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            runCatching {
+            val _ = runCatching {
                 runBlocking {
                     diagnosticsLog.append(
                         DiagnosticsLogEntry.capture(
