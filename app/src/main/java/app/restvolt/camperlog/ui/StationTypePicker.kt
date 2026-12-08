@@ -11,8 +11,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -28,7 +29,7 @@ import app.restvolt.camperlog.domain.StationType
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StationTypePickerSheet(onSelect: (StationType) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden)) {
         Text(
             stringResource(R.string.station_type_picker_title),
             modifier = Modifier
@@ -41,10 +42,11 @@ fun StationTypePickerSheet(onSelect: (StationType) -> Unit, onDismiss: () -> Uni
         LazyColumn(Modifier.navigationBarsPadding()) {
             items(StationType.entries) { type ->
                 ListItem(
-                    headlineContent = { Text(stringResource(type.labelRes)) },
                     leadingContent = { Icon(painterResource(type.iconRes), contentDescription = null) },
                     modifier = Modifier.clickable { onSelect(type) },
-                )
+                ) {
+                    Text(stringResource(type.labelRes))
+                }
             }
         }
     }

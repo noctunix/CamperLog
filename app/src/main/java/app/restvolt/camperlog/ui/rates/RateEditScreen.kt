@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -144,7 +145,8 @@ private fun RateForm(state: RateEditUiState, viewModel: RateEditViewModel, modif
                 locale = locale,
                 error = RateError.CURRENCY_REQUIRED in state.errors,
                 onClick = { pickCurrency = true },
-                modifier = Modifier.focusRequester(currencyFocus),
+                // Schaltflächen sind im Touch-Modus nicht fokussierbar; der Fehlerfokus soll trotzdem greifen.
+                modifier = Modifier.focusProperties { canFocus = true }.focusRequester(currencyFocus),
             )
         }
         val rateError = RateError.RATE_INVALID in state.errors

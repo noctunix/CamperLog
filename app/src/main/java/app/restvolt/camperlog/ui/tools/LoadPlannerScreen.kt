@@ -36,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -662,13 +663,14 @@ private fun TankRow(
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.load_tank_settings_action, label))
             }
         }
+        val sliderState = rememberSliderState(trackRange = 0f..capacityL.toFloat())
+        sliderState.value = (shownLevelDl / 10f).coerceIn(0f, capacityL.toFloat())
         Slider(
-            value = (shownLevelDl / 10f).coerceIn(0f, capacityL.toFloat()),
+            state = sliderState,
             onValueChange = { draggedLevelDl = (it.roundToInt() * 10).coerceIn(0, capacityDl) },
             onValueChangeFinished = {
                 draggedLevelDl?.let(onLevelChange)
             },
-            valueRange = 0f..capacityL.toFloat(),
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = "$label ${formatLitres(shownLevelDl, locale)}" },

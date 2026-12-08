@@ -490,19 +490,21 @@ private fun StationListSheet(
         LazyColumn(Modifier.height(320.dp)) {
             items(located, key = Station::id) { station ->
                 ListItem(
-                    headlineContent = { Text(station.name.ifBlank { stringResource(station.type.labelRes) }) },
                     supportingContent = { Text(formatDate(station.date, locale)) },
                     leadingContent = { Icon(painterResource(station.type.iconRes), contentDescription = null) },
                     modifier = Modifier.clickable(onClickLabel = detailsLabel) { onSelectLocated(station) },
-                )
+                ) {
+                    Text(station.name.ifBlank { stringResource(station.type.labelRes) })
+                }
             }
             items(unlocated, key = Station::id) { station ->
                 ListItem(
-                    headlineContent = { Text(station.name.ifBlank { stringResource(station.type.labelRes) }) },
                     supportingContent = { Text("${formatDate(station.date, locale)} · ${stringResource(R.string.map_unlocated_hint)}") },
                     leadingContent = { Icon(painterResource(station.type.iconRes), contentDescription = null) },
                     modifier = Modifier.clickable { onOpenStation(station.id) },
-                )
+                ) {
+                    Text(station.name.ifBlank { stringResource(station.type.labelRes) })
+                }
             }
         }
     }

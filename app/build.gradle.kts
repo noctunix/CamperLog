@@ -29,7 +29,11 @@ val releaseSigning = Properties().apply {
 
 android {
     namespace = "app.restvolt.camperlog"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "app.restvolt.camperlog"

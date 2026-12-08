@@ -21,8 +21,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,7 @@ fun PlaceSearchSheet(
         onSearch(query)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -135,10 +136,11 @@ private fun PlaceSearchResults(state: PlaceSearchState, onPick: (PlaceSearchHit)
         is PlaceSearchState.Results -> LazyColumn(Modifier.heightIn(max = 360.dp)) {
             items(state.hits) { hit ->
                 ListItem(
-                    headlineContent = { Text(hit.displayName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     supportingContent = placeSearchKind(hit)?.let { { Text(it) } },
                     modifier = Modifier.clickable { onPick(hit) },
-                )
+                ) {
+                    Text(hit.displayName, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
