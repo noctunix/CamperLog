@@ -52,6 +52,7 @@ import app.restvolt.camperlog.ui.theme.ThemeSettings
 import app.restvolt.camperlog.widget.appendWidgetFailure
 import app.restvolt.camperlog.widget.WidgetMidnightScheduler
 import app.restvolt.camperlog.widget.hasWidgets
+import app.restvolt.camperlog.widget.syncTrackWidgetComponent
 import app.restvolt.camperlog.widget.keepWidgetsUpToDate
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +86,7 @@ class CamperLogApp : Application() {
         super.onCreate()
         installCrashLogging()
         TileHttpCache.install(this)
+        applicationScope.launch { syncTrackWidgetComponent(this@CamperLogApp) }
         applicationScope.launch { if (hasWidgets(this@CamperLogApp)) startWidgetUpdates() }
     }
 

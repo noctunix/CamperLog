@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import app.restvolt.camperlog.data.AndroidLocationPermissionRevoker
 import app.restvolt.camperlog.data.LocationPermissionRevoker
 import app.restvolt.camperlog.domain.TrackInterval
+import app.restvolt.camperlog.widget.setTrackWidgetEnabled
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +27,9 @@ data class ActiveRecording(val tourId: Long, val segment: Int)
  * gerade laufende Aufzeichnung. Die laufende Aufzeichnung wird gespeichert, damit der Dienst nach
  * einem Neustart der App weiß, wohin er schreibt.
  *
+ * Jede Änderung des Schalters meldet [onEnabledChanged]; standardmäßig schaltet sie den Empfänger des
+ * Widgets "Track-Aufnahme" mit.
+ *
  * Beim Ausschalten entzieht [revoker] die Standortberechtigung, aber nur wenn auch der Schalter
  * "Standort" aus ist ([locationEnabled]).
  */
@@ -33,6 +37,7 @@ class TrackRecordingSettings(
     context: Context,
     private val revoker: LocationPermissionRevoker = AndroidLocationPermissionRevoker(context),
     private val elapsedRealtime: () -> Long = { SystemClock.elapsedRealtime() },
+    private val onEnabledChanged: (Boolean) -> Unit = { setTrackWidgetEnabled(context, it) },
     private val locationEnabled: () -> Boolean = { isLocationSwitchOn(context) },
 ) {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -93,6 +98,7 @@ class TrackRecordingSettings(
         set(value) {
             preferences.edit { putBoolean(KEY_ENABLED, value) }
             state.value = state.value.copy(enabled = value)
+            onEnabledChanged(value)
             if (!value) {
                 activeRecording = null
                 if (!locationEnabled()) revoker.revokeOnKill()
