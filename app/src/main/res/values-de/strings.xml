@@ -511,7 +511,7 @@
     <string name="vehicle_add_axle">Achse hinzufügen</string>
     <string name="vehicle_remove_axle">Achse entfernen</string>
     <string name="field_load_index">Lastindex (LI)</string>
-    <string name="field_second_load_index">Zweiter Lastindex (LI)</string>
+    <string name="field_second_load_index">Lastindex zweite Reifengröße</string>
     <string name="field_load_index_dual_hint">Bei Doppelbereifung den Index für Zwillingsmontage eintragen (zweite Zahl, z. B. 114 bei 116/114).</string>
     <string name="vehicle_tire_load_index">LI %1$d</string>
     <string name="field_tire_pressure_front">Reifendruck vorne</string>

@@ -511,7 +511,7 @@
     <string name="vehicle_add_axle">Add axle</string>
     <string name="vehicle_remove_axle">Remove axle</string>
     <string name="field_load_index">Load index (LI)</string>
-    <string name="field_second_load_index">Second load index (LI)</string>
+    <string name="field_second_load_index">Load index of second tyre size</string>
     <string name="field_load_index_dual_hint">With dual tyres, enter the dual-mounting index (second number, e.g. 114 for 116/114).</string>
     <string name="vehicle_tire_load_index">LI %1$d</string>
     <string name="field_tire_pressure_front">Tyre pressure front</string>
