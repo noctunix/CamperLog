@@ -8,6 +8,8 @@ import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.findOpenChecklist
 import app.restvolt.camperlog.domain.runningTourOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
 /** Eine vom Shortcut geöffnete Checkliste mit ihrem Fahrzeug und, falls vorhanden, ihrer Tour. */
@@ -17,16 +19,26 @@ data class ShortcutChecklist(val checklistId: Long, val vehicleId: Long, val tou
 data class ChecklistScope(val vehicleId: Long, val tourId: Long?)
 
 /**
- * Bestimmt den Umfang, in dem Checklisten des aktuellen Fahrzeugs gestartet und gesucht werden.
+ * Beobachtet den Umfang, in dem Checklisten des aktuellen Fahrzeugs gestartet und gesucht werden.
+ *
+ * @param vehicles liefert das aktuelle Fahrzeug
+ * @param tours liefert dessen laufende Tour
+ * @return Fahrzeug und laufende Tour, sofern es eine gibt; nur bei Änderung ein neuer Wert
+ */
+fun observeChecklistScope(vehicles: VehicleRepository, tours: TourRepository): Flow<ChecklistScope> =
+    combine(vehicles.observeCurrentVehicle(), tours.observeTours()) { vehicle, allTours ->
+        ChecklistScope(vehicle.id, allTours.runningTourOf(vehicle.id)?.id)
+    }.distinctUntilChanged()
+
+/**
+ * Bestimmt einmalig den Umfang aus [observeChecklistScope].
  *
  * @param vehicles liefert das aktuelle Fahrzeug
  * @param tours liefert dessen laufende Tour
  * @return Fahrzeug und laufende Tour, sofern es eine gibt
  */
-suspend fun currentChecklistScope(vehicles: VehicleRepository, tours: TourRepository): ChecklistScope {
-    val vehicleId = vehicles.observeCurrentVehicle().first().id
-    return ChecklistScope(vehicleId, tours.observeTours().first().runningTourOf(vehicleId)?.id)
-}
+suspend fun currentChecklistScope(vehicles: VehicleRepository, tours: TourRepository): ChecklistScope =
+    observeChecklistScope(vehicles, tours).first()
 
 /**
  * Die Checklisten des [scope], neueste zuerst.
