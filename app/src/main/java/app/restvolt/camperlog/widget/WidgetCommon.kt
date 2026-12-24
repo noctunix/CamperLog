@@ -19,6 +19,7 @@ import app.restvolt.camperlog.ui.theme.AccentColor
 internal fun AccentColor.widgetColors() = ColorProviders(light = light, dark = dark)
 
 /** Hintergrund, Rundung und Innenabstand, die alle Widgets der App teilen. */
+@Composable
 internal fun GlanceModifier.widgetSurface(): GlanceModifier = this
     .fillMaxSize()
     .appWidgetBackground()
