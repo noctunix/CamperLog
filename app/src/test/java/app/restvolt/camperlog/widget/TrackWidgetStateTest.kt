@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.LocalDate
 
-private object NoRevoker : LocationPermissionRevoker {
+private object StateTestRevoker : LocationPermissionRevoker {
     override fun revokeOnKill() = Unit
 }
 
@@ -90,7 +90,7 @@ class TrackWidgetStateTest {
 
     @Test
     fun observedState_followsTheStoredRecordingState() = runTest {
-        val settings = TrackRecordingSettings(context, NoRevoker)
+        val settings = TrackRecordingSettings(context, StateTestRevoker)
         val states = mutableListOf<TrackWidgetState>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {
             observeTrackWidgetState(FakeVehicleRepository(), FakeTourRepository(listOf(tour(1))), settings, { now }, "Tour").collect { states += it }

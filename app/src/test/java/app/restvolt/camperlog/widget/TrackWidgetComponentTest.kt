@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private object NoRevoker : LocationPermissionRevoker {
+private object ComponentTestRevoker : LocationPermissionRevoker {
     override fun revokeOnKill() = Unit
 }
 
@@ -40,7 +40,7 @@ class TrackWidgetComponentTest {
 
     @Test
     fun theComponentFollowsTheTrackRecordingSwitch() {
-        val settings = TrackRecordingSettings(context, NoRevoker)
+        val settings = TrackRecordingSettings(context, ComponentTestRevoker)
 
         settings.enabled = true
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state)
