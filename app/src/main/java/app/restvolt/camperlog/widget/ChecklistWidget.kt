@@ -26,6 +26,7 @@ import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -142,7 +143,7 @@ private fun StartBody(context: Context, state: ChecklistWidgetState.Start) {
 }
 
 @Composable
-private fun ShownBody(context: Context, state: ChecklistWidgetState.Shown, full: Boolean) {
+private fun ColumnScope.ShownBody(context: Context, state: ChecklistWidgetState.Shown, full: Boolean) {
     val checklist = state.checklist
     Header(checklist.title, actionStartActivity(openChecklistIntent(context, checklist.id))) {
         when {
