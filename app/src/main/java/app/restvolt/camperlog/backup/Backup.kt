@@ -31,6 +31,7 @@ import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
+import app.restvolt.camperlog.domain.loadIndexToKg
 import app.restvolt.camperlog.domain.MAX_LOAD_ITEM_MASS_KG
 import app.restvolt.camperlog.domain.MAX_LOAD_ITEM_NAME_LENGTH
 import app.restvolt.camperlog.domain.MAX_LOAD_ITEM_QUANTITY
@@ -111,7 +112,7 @@ import java.util.UUID
 const val BACKUP_FORMAT = "camperlog-backup"
 
 /** Aktuelle Version des Sicherungsformats; ältere Versionen müssen lesbar bleiben. */
-const val BACKUP_SCHEMA_VERSION = 29
+const val BACKUP_SCHEMA_VERSION = 30
 
 /** Größte einlesbare Sicherungsdatei in Bytes. */
 const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
@@ -1075,10 +1076,22 @@ private fun Money.toCostDto() = CostDto(currency.currencyCode, BigDecimal.valueO
 
 private fun AxleDto.toAxle(): Axle? {
     if (tireSize.length > MAX_DESTINATION_LENGTH || secondTireSize.length > MAX_DESTINATION_LENGTH) return null
-    return Axle(tireSize = tireSize, dualTires = dualTires, secondTireSize = secondTireSize)
+    return Axle(
+        tireSize = tireSize,
+        dualTires = dualTires,
+        secondTireSize = secondTireSize,
+        loadIndex = loadIndex?.takeIf { loadIndexToKg(it) != null },
+        secondLoadIndex = secondLoadIndex?.takeIf { loadIndexToKg(it) != null },
+    )
 }
 
-private fun Axle.toDto() = AxleDto(tireSize = tireSize, dualTires = dualTires, secondTireSize = secondTireSize)
+private fun Axle.toDto() = AxleDto(
+    tireSize = tireSize,
+    dualTires = dualTires,
+    secondTireSize = secondTireSize,
+    loadIndex = loadIndex,
+    secondLoadIndex = secondLoadIndex,
+)
 
 private fun ExchangeRate.toDto() = RateDto(
     currency = currency.currencyCode,

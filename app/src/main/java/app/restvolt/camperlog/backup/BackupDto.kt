@@ -246,6 +246,10 @@ internal data class AxleDto(
     val tireSize: String = "",
     val dualTires: Boolean = false,
     val secondTireSize: String = "",
+    /** Fehlt in Sicherungen vor Formatversion 30. */
+    val loadIndex: Int? = null,
+    /** Fehlt in Sicherungen vor Formatversion 30. */
+    val secondLoadIndex: Int? = null,
 )
 
 @Serializable
