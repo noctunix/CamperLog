@@ -29,6 +29,11 @@ fun estimatedRouteDistanceMeters(stations: List<Station>): Double {
     return airlineMeters * ROUTE_CIRCUITY_FACTOR
 }
 
+/** Übernachtungen dieser Stationen: die Nächte aller Übernachtungsstationen, ohne Angabe je eine. */
+fun Iterable<Station>.overnightCount(): Int = asSequence()
+    .filter { it.type == StationType.OVERNIGHT }
+    .sumOf { it.nights ?: 1 }
+
 /** Berechnet Kennzahlen unabhängig von den gespeicherten, gegebenenfalls manuell angepassten Werten. */
 fun Tour.derivedMetrics(
     stations: List<Station>,
@@ -38,9 +43,7 @@ fun Tour.derivedMetrics(
     val periodEnd = endDate ?: today
     val days = if (periodEnd.isBefore(startDate)) 1 else travelDaysBetween(startDate, periodEnd)
     val tourStations = stations.filter { it.tourId == id }
-    val nights = tourStations.asSequence()
-        .filter { it.type == StationType.OVERNIGHT }
-        .sumOf { it.nights ?: 1 }
+    val nights = tourStations.overnightCount()
     val trackMeters = trackLengthMeters(trackPoints.filter { it.tourId == id })
     val estimatedMeters = if (trackMeters == 0.0) estimatedRouteDistanceMeters(tourStations) else 0.0
     val isEstimated = estimatedMeters > 0.0

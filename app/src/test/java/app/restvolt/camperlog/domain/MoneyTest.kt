@@ -134,4 +134,18 @@ class MoneyTest {
         assertEquals(ALL_CURRENCIES.sortedBy { it.currencyCode }, ALL_CURRENCIES)
         assertFalse(Currency.getInstance("XAU") in ALL_CURRENCIES)
     }
+
+    @Test
+    fun perNightRoundsHalfUpToTheSmallestUnit() {
+        assertEquals(Money(1_250, EUR), perNight(listOf(Money(5_000, EUR)), 4))
+        assertEquals(Money(1_667, EUR), perNight(listOf(Money(5_000, EUR)), 3))
+        assertEquals(Money(1_251, EUR), perNight(listOf(Money(2_501, EUR)), 2))
+    }
+
+    @Test
+    fun perNightIsAbsentWithoutNightsWithoutCostsOrWithSeveralCurrencies() {
+        assertNull(perNight(listOf(Money(5_000, EUR)), 0))
+        assertNull(perNight(emptyList(), 3))
+        assertNull(perNight(listOf(Money(5_000, EUR), Money(1_500, isk)), 3))
+    }
 }

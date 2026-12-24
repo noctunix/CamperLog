@@ -1,6 +1,7 @@
 package app.restvolt.camperlog.domain
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Currency
@@ -42,6 +43,20 @@ fun formatAmounts(amounts: List<Money>, locale: Locale): String =
     } else {
         amounts.joinToString(" · ") { formatAmount(it.minor, it.currency, locale) }
     }
+
+/**
+ * Durchschnitt von [amounts] je Nacht, kaufmännisch auf die kleinste Einheit gerundet.
+ *
+ * @param amounts Beträge je Währung, wie sie [sumByCurrency] liefert
+ * @param nights Anzahl der Nächte
+ * @return der Betrag je Nacht, oder `null` bei keinem oder mehreren Währungen und bei weniger als einer Nacht
+ */
+fun perNight(amounts: List<Money>, nights: Int): Money? {
+    val total = amounts.singleOrNull() ?: return null
+    if (nights <= 0) return null
+    val average = BigDecimal.valueOf(total.minor).divide(BigDecimal(nights), 0, RoundingMode.HALF_UP)
+    return Money(average.toLong(), total.currency)
+}
 
 /** Nachkommastellen von [currency], z. B. 2 für EUR und 0 für ISK. */
 val Currency.fractionDigits: Int

@@ -46,6 +46,18 @@ class TourMetricsTest {
     }
 
     @Test
+    fun overnightCountSumsNightsOfOvernightStationsAndCountsMissingNightsAsOne() {
+        val stations = listOf(
+            station(tourId = 1, nights = 3),
+            station(tourId = 1, nights = null),
+            station(tourId = 1, type = StationType.SIGHT, nights = 7),
+        )
+
+        assertEquals(4, stations.overnightCount())
+        assertEquals(0, emptyList<Station>().overnightCount())
+    }
+
+    @Test
     fun completedTourUsesEndDateAndDoesNotReplaceStoredManualValues() {
         val completed = tour.copy(endDate = LocalDate.of(2026, 7, 9))
         val metrics = completed.derivedMetrics(emptyList(), emptyList(), today)
