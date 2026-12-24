@@ -244,6 +244,36 @@ class TourFlowTest {
     }
 
     @Test
+    fun newTour_trackSwitch_showsTheBatteryHintOnlyOnTheFirstStart() {
+        TrackRecordingSettings.resetShared()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context as android.app.Application).grantPermissions(
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.POST_NOTIFICATIONS",
+        )
+        val settings = TrackRecordingSettings.get(context)
+        settings.enabled = true
+        start()
+        compose.onNodeWithText("Neue Tour").performClick()
+        compose.waitForIdle()
+        val trackRow = compose.onNode(hasText("GPS-Track aufzeichnen") and hasClickAction())
+
+        trackRow.performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Aufzeichnung im Hintergrund").assertExists()
+        assertTrue(settings.batteryHintShown)
+        compose.onNodeWithText("Jetzt nicht").performClick()
+        trackRow.performClick()
+        compose.waitForIdle()
+        trackRow.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Aufzeichnung im Hintergrund").assertDoesNotExist()
+        TrackRecordingSettings.resetShared()
+    }
+
+    @Test
     fun newTour_showsAssignedVehicleWhenExactlyOneRealVehicleExists() {
         start(FakeVehicleRepository(listOf(defaultVehicle(id = 1, name = "Hymer B-Klasse"))))
         compose.onNodeWithText("Neue Tour").performClick()

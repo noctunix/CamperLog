@@ -1,8 +1,6 @@
 package app.restvolt.camperlog.ui.edit
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
@@ -89,10 +87,11 @@ import app.restvolt.camperlog.ui.InactiveFeatureButton
 import app.restvolt.camperlog.ui.OptionalFeature
 import app.restvolt.camperlog.ui.SectionCard
 import app.restvolt.camperlog.ui.TimeField
+import app.restvolt.camperlog.ui.TrackBatteryHintDialog
 import app.restvolt.camperlog.ui.guide.guideAnchor
 import app.restvolt.camperlog.ui.labelRes
 import app.restvolt.camperlog.ui.messageRes
-import app.restvolt.camperlog.ui.settings.trackPermissions
+import app.restvolt.camperlog.ui.rememberTrackStarter
 import app.restvolt.camperlog.ui.vehicleDisplayName
 import app.restvolt.camperlog.ui.vehicleMenuLabel
 import java.time.LocalDate
@@ -130,25 +129,18 @@ fun EditTourScreen(
     val resources = LocalResources.current
     val context = LocalContext.current
 
-    val trackPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (requestTrackPermissionEarly) onAfterSystemDialog()
-        val tourId = state.tourId
-        if (tourId != null && state.trackSwitch && TrackRecordingService.hasLocationPermission(context)) {
-            TrackRecordingService.startForTour(context, tourId)
-        }
-    }
+    val trackStarter = rememberTrackStarter(
+        settings = trackSettings,
+        onBeforeSystemDialog = { if (requestTrackPermissionEarly) onBeforeSystemDialog() },
+        onAfterSystemDialog = { if (requestTrackPermissionEarly) onAfterSystemDialog() },
+    )
 
     // Startet bzw. stoppt die Aufzeichnung direkt beim Umschalten, gegen die schon beim Öffnen des
     // Formulars angelegte, echte Tour-id - kein Warten mehr auf einen expliziten Speichern-Erfolg.
     LaunchedEffect(state.trackSwitch) {
         val tourId = state.tourId ?: return@LaunchedEffect
         if (state.trackSwitch) {
-            if (TrackRecordingService.hasLocationPermission(context)) {
-                TrackRecordingService.startForTour(context, tourId)
-            } else {
-                if (requestTrackPermissionEarly) onBeforeSystemDialog()
-                trackPermissionLauncher.launch(trackPermissions())
-            }
+            trackStarter.start(tourId)
         } else {
             TrackRecordingService.stopIfTracking(context, tourId)
         }
@@ -227,6 +219,8 @@ fun EditTourScreen(
             )
         }
     }
+
+    TrackBatteryHintDialog(trackStarter)
 
     if (showLeaveDialog) {
         AlertDialog(
