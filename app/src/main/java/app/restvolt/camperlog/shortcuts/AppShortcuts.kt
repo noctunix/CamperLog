@@ -26,6 +26,9 @@ const val EXTRA_OPEN_NEW_STOP = "app.restvolt.camperlog.EXTRA_OPEN_NEW_STOP"
 /** Intent-Extra, das beim Start direkt das "Wo bin ich?"-Sheet öffnet (Launcher-Shortcut Panne/Unfall). */
 const val EXTRA_OPEN_BREAKDOWN = "app.restvolt.camperlog.EXTRA_OPEN_BREAKDOWN"
 
+/** Intent-Extra, das beim Start das Bordbuch öffnet (Widget). */
+const val EXTRA_OPEN_LOGBOOK = "app.restvolt.camperlog.EXTRA_OPEN_LOGBOOK"
+
 /** Intent-Extra mit der Tour-id, deren Detailseite beim Start geöffnet werden soll (dynamischer Shortcut). */
 const val EXTRA_OPEN_TOUR_ID = "app.restvolt.camperlog.EXTRA_OPEN_TOUR_ID"
 

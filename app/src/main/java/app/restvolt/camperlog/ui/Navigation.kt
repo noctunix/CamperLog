@@ -356,6 +356,10 @@ fun CamperLogNavHost(
     pendingBreakdown: Boolean = false,
     /** [pendingBreakdown] wurde übernommen und soll nicht erneut ausgelöst werden. */
     onBreakdownHandled: () -> Unit = {},
+    /** Direkt das Bordbuch soll geöffnet werden, aus dem gleichnamigen Widget. */
+    pendingLogbook: Boolean = false,
+    /** [pendingLogbook] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    onLogbookHandled: () -> Unit = {},
     /** Tour-id aus dem dynamischen "Laufende Tour"-Launcher-Shortcut; `null` außerhalb dieses Starts. */
     pendingTourId: Long? = null,
     /** [pendingTourId] wurde übernommen und soll nicht erneut ausgelöst werden. */
@@ -563,6 +567,17 @@ fun CamperLogNavHost(
         if (pendingBreakdown) {
             navController.navigateToTab(VehicleRoute)
             onBreakdownHandled()
+        }
+    }
+
+    // Widget "Bordbuch": öffnet das Bordbuch im Tools-Reiter, ohne es doppelt zu stapeln.
+    LaunchedEffect(pendingLogbook) {
+        if (pendingLogbook) {
+            navController.navigateToTab(ToolsRoute)
+            if (navController.currentBackStackEntry?.destination?.hasRoute<LogbookRoute>() != true) {
+                navController.navigate(LogbookRoute)
+            }
+            onLogbookHandled()
         }
     }
 

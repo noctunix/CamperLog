@@ -21,6 +21,7 @@ import app.restvolt.camperlog.reminders.EXTRA_OPEN_DOCUMENT_ID
 import app.restvolt.camperlog.reminders.EXTRA_OPEN_VEHICLE_ID
 import app.restvolt.camperlog.shortcuts.EXTRA_NEW_DIARY_ENTRY_TOUR_ID
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_BREAKDOWN
+import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_LOGBOOK
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_STOP
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_TOUR
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
@@ -51,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private var pendingOpenData by mutableStateOf(false)
     private var pendingNewTour by mutableStateOf(false)
     private var pendingBreakdown by mutableStateOf(false)
+    private var pendingLogbook by mutableStateOf(false)
     private var pendingTourId by mutableStateOf<Long?>(null)
     private var pendingChecklistTemplateId by mutableStateOf<Long?>(null)
     private var pendingDiaryTourId by mutableStateOf<Long?>(null)
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
             pendingOpenData = intent?.getBooleanExtra(EXTRA_OPEN_DATA, false) == true
             pendingNewTour = intent?.hasExtra(EXTRA_OPEN_NEW_TOUR) == true
             pendingBreakdown = intent?.hasExtra(EXTRA_OPEN_BREAKDOWN) == true
+            pendingLogbook = intent?.hasExtra(EXTRA_OPEN_LOGBOOK) == true
             pendingTourId = intent?.openTourIdExtra()
             pendingChecklistTemplateId = intent?.startChecklistTemplateIdExtra()
             pendingDiaryTourId = intent?.newDiaryEntryTourIdExtra()
@@ -113,6 +116,8 @@ class MainActivity : ComponentActivity() {
                     onNewTourHandled = { pendingNewTour = false },
                     pendingBreakdown = pendingBreakdown,
                     onBreakdownHandled = { pendingBreakdown = false },
+                    pendingLogbook = pendingLogbook,
+                    onLogbookHandled = { pendingLogbook = false },
                     pendingTourId = pendingTourId,
                     onTourIntentHandled = { pendingTourId = null },
                     pendingChecklistTemplateId = pendingChecklistTemplateId,
@@ -148,6 +153,7 @@ class MainActivity : ComponentActivity() {
         pendingOpenData = intent.getBooleanExtra(EXTRA_OPEN_DATA, false)
         pendingNewTour = intent.hasExtra(EXTRA_OPEN_NEW_TOUR)
         pendingBreakdown = intent.hasExtra(EXTRA_OPEN_BREAKDOWN)
+        pendingLogbook = intent.hasExtra(EXTRA_OPEN_LOGBOOK)
         pendingTourId = intent.openTourIdExtra()
         pendingChecklistTemplateId = intent.startChecklistTemplateIdExtra()
         pendingDiaryTourId = intent.newDiaryEntryTourIdExtra()
