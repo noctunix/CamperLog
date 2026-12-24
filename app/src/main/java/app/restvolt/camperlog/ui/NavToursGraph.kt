@@ -80,6 +80,7 @@ internal fun NavGraphBuilder.toursGraph(
                     VehicleScopeSettings(context),
                     checklistTemplates,
                     checklists,
+                    checklistShortcutSettings,
                     onTourFinished = { tourId -> app.restvolt.camperlog.tracking.TrackRecordingService.stopIfTracking(context, tourId) },
                     onTourDeleted = { tourId -> app.restvolt.camperlog.tracking.TrackRecordingService.stopIfTracking(context, tourId) },
                 )
@@ -144,7 +145,7 @@ internal fun NavGraphBuilder.toursGraph(
     composable<EditRoute> { entry ->
         val tourId = entry.toRoute<EditRoute>().tourId
         val resources = LocalResources.current
-        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists)
+        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists, checklistShortcutSettings)
         val guideState by guideController.state.collectAsStateWithLifecycle()
         val isCreateFirstTourGuide = guideState.tour?.id == CREATE_FIRST_TOUR_ID
         val editTourViewModel = viewModel {
@@ -202,7 +203,7 @@ internal fun NavGraphBuilder.toursGraph(
     }
     composable<DetailRoute> { entry ->
         val tourId = entry.toRoute<DetailRoute>().tourId
-        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists)
+        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists, checklistShortcutSettings)
         val weatherMapEnabled by weatherSettings.values.collectAsStateWithLifecycle()
         val context = LocalContext.current
         val resources = LocalResources.current
@@ -227,6 +228,7 @@ internal fun NavGraphBuilder.toursGraph(
                     diaryEntries,
                     checklists,
                     checklistTemplates,
+                    checklistShortcutSettings,
                     logbook,
                     exchangeRates,
                     countryLookup,
@@ -284,7 +286,7 @@ internal fun NavGraphBuilder.toursGraph(
     composable<DiaryEditRoute> { entry ->
         val route = entry.toRoute<DiaryEditRoute>()
         val tourDetailViewModel =
-            navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)
+            navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, checklistShortcutSettings, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)
         DiaryEditScreen(
             viewModel = viewModel {
                 DiaryEditViewModel(diaryEntries, repository, route.tourId, route.entryId, createSavedStateHandle())
@@ -301,7 +303,7 @@ internal fun NavGraphBuilder.toursGraph(
     composable<TourMapRoute> { entry ->
         val route = entry.toRoute<TourMapRoute>()
         val tourDetailViewModel =
-            navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)
+            navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, checklistShortcutSettings, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)
         val detailState by tourDetailViewModel.uiState.collectAsStateWithLifecycle()
         val loaded = detailState as? DetailUiState.Loaded
         val track by remember(route.tourId) { tracks.observeForTour(route.tourId) }

@@ -17,8 +17,9 @@ import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.completeTour
-import app.restvolt.camperlog.domain.startChecklist
 import app.restvolt.camperlog.ui.VehicleScopeSettings
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
+import app.restvolt.camperlog.ui.checklists.startChecklistFromTemplate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -85,6 +86,7 @@ class ToursViewModel(
     private val filterSettings: VehicleScopeSettings,
     private val checklistTemplates: ChecklistTemplateRepository,
     private val checklists: ChecklistRepository,
+    private val checklistShortcutSettings: ChecklistShortcutSettings,
     private val today: () -> LocalDate = LocalDate::now,
     private val onTourFinished: (Long) -> Unit = {},
     private val onTourDeleted: (Long) -> Unit = {},
@@ -144,8 +146,9 @@ class ToursViewModel(
     fun startPinnedChecklist(template: ChecklistTemplate) {
         viewModelScope.launch {
             val state = uiState.value
-            val checklist = startChecklist(template, state.currentVehicleId, state.currentVehicleRunningTourId)
-            _startedChecklistId.value = checklists.save(checklist)
+            _startedChecklistId.value = startChecklistFromTemplate(
+                template, state.currentVehicleId, state.currentVehicleRunningTourId, checklistTemplates, checklists, checklistShortcutSettings,
+            )
         }
     }
 

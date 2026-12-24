@@ -12,6 +12,7 @@ import app.restvolt.camperlog.ui.FakeTourRepository
 import app.restvolt.camperlog.ui.FakeTrackRepository
 import app.restvolt.camperlog.ui.FakeVehicleRepository
 import app.restvolt.camperlog.ui.VehicleScopeSettings
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.defaultVehicle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,6 +62,7 @@ class ToursViewModelTest {
         tours: FakeTourRepository,
         checklistTemplates: FakeChecklistTemplateRepository = FakeChecklistTemplateRepository(),
         checklists: FakeChecklistRepository = FakeChecklistRepository(),
+        shortcutSettings: ChecklistShortcutSettings = ChecklistShortcutSettings(context),
     ) = ToursViewModel(
         tours,
         vehicles,
@@ -69,6 +71,7 @@ class ToursViewModelTest {
         VehicleScopeSettings(context),
         checklistTemplates,
         checklists,
+        shortcutSettings,
     )
 
     @Test
@@ -128,7 +131,8 @@ class ToursViewModelTest {
         val tours = FakeTourRepository(listOf(runningTour(id = 5, vehicleId = 1)))
         val templates = FakeChecklistTemplateRepository(listOf(template(id = 1, name = "Abfahrt", pinned = true)))
         val checklists = FakeChecklistRepository()
-        val viewModel = viewModel(vehicles, tours, templates, checklists)
+        val shortcutSettings = ChecklistShortcutSettings(context)
+        val viewModel = viewModel(vehicles, tours, templates, checklists, shortcutSettings)
         collect(viewModel.uiState)
 
         viewModel.startPinnedChecklist(viewModel.uiState.value.pinnedTemplates.single())
@@ -137,6 +141,7 @@ class ToursViewModelTest {
         assertEquals(1L, started.vehicleId)
         assertEquals(5L, started.tourId)
         assertEquals(started.id, viewModel.startedChecklistId.value)
+        assertEquals(1L, shortcutSettings.values.value.lastUsedTemplateId)
     }
 
     private fun template(id: Long, name: String, pinned: Boolean) =

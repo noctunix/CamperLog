@@ -35,6 +35,7 @@ class VehicleChecklistsViewModel(
     private val checklists: ChecklistRepository,
     private val templates: ChecklistTemplateRepository,
     private val vehicleId: Long,
+    private val shortcutSettings: ChecklistShortcutSettings,
 ) : ViewModel() {
 
     val uiState: StateFlow<VehicleChecklistsUiState> = combine(
@@ -62,9 +63,7 @@ class VehicleChecklistsViewModel(
     fun startChecklist(template: ChecklistTemplate) {
         viewModelScope.launch {
             try {
-                val selected = if (template.id == 0L) template.copy(id = templates.save(template)) else template
-                val checklist = app.restvolt.camperlog.domain.startChecklist(selected, vehicleId)
-                _startedChecklistId.value = checklists.save(checklist)
+                _startedChecklistId.value = startChecklistFromTemplate(template, vehicleId, null, templates, checklists, shortcutSettings)
             } catch (_: SQLException) {
                 _message.value = VehicleChecklistMessage.Failed(R.string.checklist_start_failed)
             }

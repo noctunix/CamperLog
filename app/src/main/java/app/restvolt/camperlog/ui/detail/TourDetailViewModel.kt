@@ -42,6 +42,8 @@ import app.restvolt.camperlog.domain.derivedMetrics
 import app.restvolt.camperlog.share.CsvVocabulary
 import app.restvolt.camperlog.share.tourExportBaseName
 import app.restvolt.camperlog.share.writeTourExportZip
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
+import app.restvolt.camperlog.ui.checklists.startChecklistFromTemplate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -137,6 +139,7 @@ class TourDetailViewModel(
     private val diaryEntries: DiaryEntryRepository,
     private val checklists: ChecklistRepository,
     private val checklistTemplates: ChecklistTemplateRepository,
+    private val checklistShortcutSettings: ChecklistShortcutSettings,
     private val logs: LogRepository,
     exchangeRates: ExchangeRateRepository,
     private val countryLookup: CountryLookupRepository,
@@ -330,9 +333,9 @@ class TourDetailViewModel(
         val tour = (uiState.value as? DetailUiState.Loaded)?.tour ?: return
         viewModelScope.launch {
             try {
-                val selected = if (template.id == 0L) template.copy(id = checklistTemplates.save(template)) else template
-                val checklist = app.restvolt.camperlog.domain.startChecklist(selected, tour.vehicleId, tour.id)
-                _startedChecklistId.value = checklists.save(checklist)
+                _startedChecklistId.value = startChecklistFromTemplate(
+                    template, tour.vehicleId, tour.id, checklistTemplates, checklists, checklistShortcutSettings,
+                )
             } catch (_: SQLException) {
                 _checklistMessage.value = ChecklistMessage.Failed(R.string.checklist_start_failed)
             }

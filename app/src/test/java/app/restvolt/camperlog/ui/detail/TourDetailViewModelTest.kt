@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.ui.detail
 
+import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.domain.LogEntry
 import app.restvolt.camperlog.domain.LogType
 import app.restvolt.camperlog.domain.Tour
@@ -16,6 +17,7 @@ import app.restvolt.camperlog.ui.FakeStationRepository
 import app.restvolt.camperlog.ui.FakeTourRepository
 import app.restvolt.camperlog.ui.FakeTrackRepository
 import app.restvolt.camperlog.ui.FakeVehicleRepository
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.defaultVehicle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +89,7 @@ class TourDetailViewModelTest {
         logs: FakeLogRepository,
         tourId: Long = 1,
         today: () -> LocalDate = { LocalDate.of(2026, 7, 15) },
+        shortcutSettings: ChecklistShortcutSettings = ChecklistShortcutSettings(ApplicationProvider.getApplicationContext()),
     ) = TourDetailViewModel(
         tours,
         FakeVehicleRepository(listOf(defaultVehicle(id = 1, name = "A"))),
@@ -94,6 +97,7 @@ class TourDetailViewModelTest {
         FakeDiaryEntryRepository(),
         FakeChecklistRepository(),
         FakeChecklistTemplateRepository(),
+        shortcutSettings,
         logs,
         FakeExchangeRateRepository(),
         FakeCountryLookupRepository(),

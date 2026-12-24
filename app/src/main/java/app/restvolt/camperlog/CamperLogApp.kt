@@ -44,6 +44,7 @@ import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.guide.DemoTourContent
 import app.restvolt.camperlog.domain.guide.DemoTourSession
 import app.restvolt.camperlog.tracking.TrackRecordingService
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.stations.StationsWhatsNewSettings
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
@@ -98,6 +99,9 @@ class CamperLogApp : Application() {
 
     /** Gestartete Checklisten einer Tour oder eines Fahrzeugs. */
     val checklists: ChecklistRepository by lazy { RoomChecklistRepository(database) }
+
+    /** Zuletzt gestartete und feste Vorlage des Checklisten-Shortcuts. */
+    val checklistShortcutSettings: ChecklistShortcutSettings by lazy { ChecklistShortcutSettings(this) }
 
     /** Beladungspläne der Fahrzeuge. */
     val loadPlans: LoadPlanRepository by lazy { RoomLoadPlanRepository(database) }

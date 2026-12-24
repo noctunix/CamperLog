@@ -198,7 +198,7 @@ internal fun NavGraphBuilder.vehicleGraph(
     composable<VehicleChecklistsRoute> { entry ->
         val route = entry.toRoute<VehicleChecklistsRoute>()
         VehicleChecklistsScreen(
-            viewModel = viewModel { VehicleChecklistsViewModel(checklists, checklistTemplates, route.vehicleId) },
+            viewModel = viewModel { VehicleChecklistsViewModel(checklists, checklistTemplates, route.vehicleId, checklistShortcutSettings) },
             onBack = { navController.popFrom(entry) },
             onOpenTemplates = { navController.navigate(ChecklistTemplatesRoute) },
             onOpenChecklist = { checklistId -> navController.navigate(ChecklistRoute(checklistId = checklistId, vehicleId = route.vehicleId)) },
@@ -212,9 +212,9 @@ internal fun NavGraphBuilder.vehicleGraph(
         val fallbackDeleteScope = rememberCoroutineScope()
         val deleteChecklist: (Checklist) -> Unit = when {
             route.tourId != null && navController.hasRoute<DetailRoute>() ->
-                navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)::deleteChecklist
+                navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, checklistShortcutSettings, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)::deleteChecklist
             route.tourId == null && navController.hasRoute<VehicleChecklistsRoute>() ->
-                navController.vehicleChecklistsViewModel(entry, checklists, checklistTemplates, route.vehicleId)::deleteChecklist
+                navController.vehicleChecklistsViewModel(entry, checklists, checklistTemplates, route.vehicleId, checklistShortcutSettings)::deleteChecklist
             else -> { checklist -> fallbackDeleteScope.launch { checklists.delete(checklist.id) } }
         }
         ChecklistScreen(

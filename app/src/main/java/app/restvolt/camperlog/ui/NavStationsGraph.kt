@@ -163,7 +163,7 @@ internal fun NavGraphBuilder.stationsGraph(
             route.fromStationsTab && navController.hasRoute<StationsRoute>() ->
                 navController.stationsViewModel(entry, stations, repository, vehicles)::deleteStation
             navController.hasRoute<DetailRoute>() ->
-                navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)::deleteStation
+                navController.tourDetailViewModel(entry, repository, vehicles, stations, diaryEntries, checklists, checklistTemplates, checklistShortcutSettings, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore, tracks)::deleteStation
             else -> { station -> fallbackDeleteScope.launch { stations.delete(station.id) } }
         }
         StationDetailScreen(

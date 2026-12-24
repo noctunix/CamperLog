@@ -95,6 +95,7 @@ import app.restvolt.camperlog.ui.about.KeepAndroidOpenDialog
 import app.restvolt.camperlog.ui.about.KeepAndroidOpenSettings
 import app.restvolt.camperlog.ui.attachments.AndroidAttachmentPickers
 import app.restvolt.camperlog.ui.attachments.AttachmentPickers
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistTemplatesViewModel
 import app.restvolt.camperlog.ui.checklists.VehicleChecklistsViewModel
 import app.restvolt.camperlog.ui.settings.HomeLocationSettings
@@ -306,6 +307,7 @@ internal class NavDependencies(
     val diagnosticsLogSettings: DiagnosticsLogSettings,
     val formDraftStore: FormDraftStore,
     val introductionSettings: IntroductionSettings,
+    val checklistShortcutSettings: ChecklistShortcutSettings,
 )
 
 /** Navigationsgraph der App mit Start auf der Tourenliste. */
@@ -380,6 +382,8 @@ fun CamperLogNavHost(
     diagnosticsLogSettings: DiagnosticsLogSettings = (LocalContext.current.applicationContext as CamperLogApp).diagnosticsLogSettings,
     /** Dauerhafte lokale Rohentwürfe; Produktionsinstanz aus der App-Datenbank. */
     formDraftStore: FormDraftStore = (LocalContext.current.applicationContext as CamperLogApp).formDraftStore,
+    /** Zuletzt gestartete und feste Vorlage des Checklisten-Shortcuts; dieselbe Instanz wie in der Shortcut-Synchronisierung. */
+    checklistShortcutSettings: ChecklistShortcutSettings = (LocalContext.current.applicationContext as CamperLogApp).checklistShortcutSettings,
     /**
      * Simulierte Demo-Tour des Tutorials; `null` baut sie unten aus [repository]/[stations]/[tracks]/
      * [vehicles] auf, damit Tests ohne eigenes Argument automatisch dieselben Fakes treffen, die sie
@@ -563,7 +567,7 @@ fun CamperLogNavHost(
         attachments, attachmentFileStore, backupImporter, locationProvider, weatherProvider, placeSearchProvider, tileLoader,
         countryLookup, attachmentPickers, tracks, reminderSettings, locationSettings, trackSettings, weatherSettings,
         notificationSettings, backupSettings, backupFolderWriter, homeLocationSettings, homeLocations, loadPlans, paymentMethods, guideController, guideProgressStore,
-        resolvedDemoTourSession, diagnosticsLog, diagnosticsLogSettings, formDraftStore, introductionSettings,
+        resolvedDemoTourSession, diagnosticsLog, diagnosticsLogSettings, formDraftStore, introductionSettings, checklistShortcutSettings,
     )
     NavHost(navController, startDestination = ToursRoute) {
         toursGraph(navController, deps, bottomBar, themeMode, onThemeModeChange, logbookViewModel)
@@ -716,6 +720,7 @@ internal fun NavController.toursViewModel(
     tracks: TrackRepository,
     checklistTemplates: ChecklistTemplateRepository,
     checklists: ChecklistRepository,
+    checklistShortcutSettings: ChecklistShortcutSettings,
 ): ToursViewModel {
     val toursEntry = remember(entry) { getBackStackEntry<ToursRoute>() }
     val context = LocalContext.current
@@ -728,6 +733,7 @@ internal fun NavController.toursViewModel(
             VehicleScopeSettings(context),
             checklistTemplates,
             checklists,
+            checklistShortcutSettings,
             onTourFinished = { tourId -> TrackRecordingService.stopIfTracking(context, tourId) },
             onTourDeleted = { tourId -> TrackRecordingService.stopIfTracking(context, tourId) },
         )
@@ -763,6 +769,7 @@ internal fun NavController.tourDetailViewModel(
     diaryEntries: DiaryEntryRepository,
     checklists: ChecklistRepository,
     checklistTemplates: ChecklistTemplateRepository,
+    checklistShortcutSettings: ChecklistShortcutSettings,
     logbook: LogRepository,
     exchangeRates: ExchangeRateRepository,
     countryLookup: CountryLookupRepository,
@@ -775,7 +782,7 @@ internal fun NavController.tourDetailViewModel(
     val context = LocalContext.current
     return viewModel(viewModelStoreOwner = detailEntry) {
         TourDetailViewModel(
-            tours, vehicles, stations, diaryEntries, checklists, checklistTemplates, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore,
+            tours, vehicles, stations, diaryEntries, checklists, checklistTemplates, checklistShortcutSettings, logbook, exchangeRates, countryLookup, attachments, attachmentFileStore,
             AndroidTourExportFiles(context), tracks, tourId,
         )
     }
@@ -805,9 +812,10 @@ internal fun NavController.vehicleChecklistsViewModel(
     checklists: ChecklistRepository,
     templates: ChecklistTemplateRepository,
     vehicleId: Long,
+    shortcutSettings: ChecklistShortcutSettings,
 ): VehicleChecklistsViewModel {
     val listEntry = remember(entry) { getBackStackEntry<VehicleChecklistsRoute>() }
-    return viewModel(viewModelStoreOwner = listEntry) { VehicleChecklistsViewModel(checklists, templates, vehicleId) }
+    return viewModel(viewModelStoreOwner = listEntry) { VehicleChecklistsViewModel(checklists, templates, vehicleId, shortcutSettings) }
 }
 
 /**
