@@ -98,17 +98,23 @@ internal val AccentColor.label: Int
 /** Auswahl des Erscheinungsbilds; geteilt zwischen den Einstellungen und der Einführungstour. */
 @Composable
 internal fun ThemeModeRadioGroup(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+    RadioGroup(ThemeMode.entries, themeMode, onThemeModeChange) { stringResource(it.label) }
+}
+
+/** Einfache Einfachauswahl aus [options] mit je einer Beschriftung [label] pro Zeile. */
+@Composable
+internal fun <T> RadioGroup(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
     Column(Modifier.selectableGroup()) {
-        ThemeMode.entries.forEach { mode ->
+        options.forEach { option ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .selectable(selected = mode == themeMode, role = Role.RadioButton) { onThemeModeChange(mode) }
+                    .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option) }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = mode == themeMode, onClick = null)
-                Text(stringResource(mode.label), modifier = Modifier.padding(start = 12.dp))
+                RadioButton(selected = option == selected, onClick = null)
+                Text(label(option), modifier = Modifier.padding(start = 12.dp))
             }
         }
     }

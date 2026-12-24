@@ -66,6 +66,7 @@ fun SettingsScreen(
     homeLocationViewModel: HomeLocationViewModel,
     diagnosticsLogSettings: DiagnosticsLogSettings,
     paymentMethods: PaymentMethodRepository,
+    checklistShortcutViewModel: ChecklistShortcutViewModel,
     guidedTours: List<GuidedTourEntry>,
     onBack: () -> Unit,
     onOpenRates: () -> Unit,
@@ -85,6 +86,7 @@ fun SettingsScreen(
     val locationEnabled by locationSettings.values.collectAsStateWithLifecycle()
     val weatherEnabled by weatherSettings.values.collectAsStateWithLifecycle()
     val diagnosticsLogEnabled by diagnosticsLogSettings.enabled.collectAsStateWithLifecycle()
+    val checklistShortcut by checklistShortcutViewModel.uiState.collectAsStateWithLifecycle()
     var pickOilInterval by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -225,6 +227,9 @@ fun SettingsScreen(
                 }
             }
             item { PaymentMethodsSection(paymentMethods) }
+            if (checklistShortcut.templates.isNotEmpty()) {
+                item { ChecklistShortcutSection(checklistShortcut, onSelect = checklistShortcutViewModel::select) }
+            }
             item {
                 SectionCard {
                     Text(

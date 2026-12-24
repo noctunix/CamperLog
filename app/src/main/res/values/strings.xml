@@ -957,6 +957,9 @@
     <string name="settings_payment_methods_add_action">Add</string>
     <string name="settings_payment_methods_remove">Remove %1$s</string>
     <string name="settings_payment_methods_reset">Restore defaults</string>
+    <string name="settings_checklist_shortcut">Checklist shortcut</string>
+    <string name="settings_checklist_shortcut_hint">Which template the launcher shortcut starts as a checklist.</string>
+    <string name="settings_checklist_shortcut_last_used">Last used template</string>
     <string name="field_ferry_booking_reference">Booking reference</string>
     <string name="field_rating">Rating</string>
     <string name="field_manual_temperature">Temperature (°C)</string>

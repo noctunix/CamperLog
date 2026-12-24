@@ -33,6 +33,7 @@ import app.restvolt.camperlog.ui.rates.RatesScreen
 import app.restvolt.camperlog.ui.rates.RatesViewModel
 import app.restvolt.camperlog.ui.search.SearchScreen
 import app.restvolt.camperlog.ui.search.SearchViewModel
+import app.restvolt.camperlog.ui.settings.ChecklistShortcutViewModel
 import app.restvolt.camperlog.ui.settings.DiagnosticsLogScreen
 import app.restvolt.camperlog.ui.settings.HomeLocationViewModel
 import app.restvolt.camperlog.ui.settings.SettingsScreen
@@ -209,6 +210,7 @@ internal fun NavGraphBuilder.settingsGraph(
             },
             diagnosticsLogSettings = diagnosticsLogSettings,
             paymentMethods = paymentMethods,
+            checklistShortcutViewModel = viewModel { ChecklistShortcutViewModel(checklistTemplates, checklistShortcutSettings) },
             guidedTours = guidedTourEntries(scope),
             onBack = { navController.popFrom(entry) },
             onOpenRates = { navController.navigate(RatesRoute) },
