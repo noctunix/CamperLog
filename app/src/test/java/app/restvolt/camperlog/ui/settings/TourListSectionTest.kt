@@ -1,5 +1,9 @@
 package app.restvolt.camperlog.ui.settings
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -7,6 +11,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.restvolt.camperlog.ui.tours.TourCardMetric
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,13 +31,15 @@ class TourListSectionTest {
     fun selectedFieldsAreCheckedAndTappingReportsTheChange() {
         val toggles = mutableListOf<Pair<TourCardMetric, Boolean>>()
         compose.setContent {
-            TourListSection(listOf(TourCardMetric.TRAVEL_DAYS, TourCardMetric.STATIONS)) { metric, enabled -> toggles += metric to enabled }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TourListSection(listOf(TourCardMetric.TRAVEL_DAYS, TourCardMetric.STATIONS)) { metric, enabled -> toggles += metric to enabled }
+            }
         }
 
         compose.onNodeWithText("Reisetage").assertIsOn()
         compose.onNodeWithText("Länder").assertIsOff()
 
-        compose.onNodeWithText("Länder").performClick()
+        compose.onNodeWithText("Länder").performScrollTo().performClick()
         compose.onNodeWithText("Reisetage").performClick()
 
         assertEquals(listOf(TourCardMetric.COUNTRIES to true, TourCardMetric.TRAVEL_DAYS to false), toggles)

@@ -31,9 +31,9 @@ class TourCardSettingsTest {
     fun persistsTheChoiceInDisplayOrderAcrossInstances() {
         val settings = TourCardSettings(context)
 
+        settings.setEnabled(TourCardMetric.TRAVEL_DAYS, false)
         settings.setEnabled(TourCardMetric.COUNTRIES, true)
         settings.setEnabled(TourCardMetric.NIGHTS, true)
-        settings.setEnabled(TourCardMetric.TRAVEL_DAYS, false)
 
         val expected = listOf(TourCardMetric.STATIONS, TourCardMetric.VEHICLE, TourCardMetric.NIGHTS, TourCardMetric.COUNTRIES)
         assertEquals(expected, settings.values.value)
