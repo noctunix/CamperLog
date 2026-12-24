@@ -105,6 +105,19 @@
                 android:resource="@xml/logbook_widget_info" />
         </receiver>
 
+        <!-- Homescreen-Widget "Checkliste"; der Export ist für AppWidget-Hosts vorgeschrieben. -->
+        <receiver
+            android:name=".widget.ChecklistWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_checklist_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/checklist_widget_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

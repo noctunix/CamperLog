@@ -5,11 +5,14 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import app.restvolt.camperlog.R
+import app.restvolt.camperlog.domain.ChecklistRepository
+import app.restvolt.camperlog.domain.ChecklistTemplateRepository
 import app.restvolt.camperlog.domain.DiagnosticsLogRepository
 import app.restvolt.camperlog.domain.LogRepository
 import app.restvolt.camperlog.domain.StationRepository
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.theme.AccentColor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
@@ -17,12 +20,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 
 private val UPDATE_DEBOUNCE = 500.milliseconds
 
-private val widgets: List<GlanceAppWidget> = listOf(TourWidget(), LogbookWidget())
+private val widgets: List<GlanceAppWidget> = listOf(TourWidget(), LogbookWidget(), ChecklistWidget())
 
 private suspend fun placedWidgets(context: Context): List<GlanceAppWidget> {
     val manager = GlanceAppWidgetManager(context)
@@ -51,14 +56,18 @@ suspend fun updateWidgets(context: Context): Boolean {
 
 /**
  * Hält die Widgets aktuell, solange diese Funktion läuft: nach Änderungen an Fahrzeug, Touren, den
- * Stationen der gezeigten Tour, dem Bordbuch oder der Akzentfarbe wird, gebündelt, neu gezeichnet. Fehler beim
- * Lesen oder Zeichnen landen im Diagnoseprotokoll und beenden die Beobachtung nicht.
+ * Stationen der gezeigten Tour, dem Bordbuch, den Checklisten samt Vorlagen und Shortcut-Wahl oder der
+ * Akzentfarbe wird, gebündelt, neu gezeichnet. Fehler beim Lesen oder Zeichnen landen im Diagnoseprotokoll
+ * und beenden die Beobachtung nicht.
  *
  * @param context beliebiger Context der App
  * @param vehicles liefert das aktuelle Fahrzeug
  * @param tours liefert die Touren
  * @param stations liefert die Stationen der gezeigten Tour
  * @param logs liefert die Bordbuch-Daten
+ * @param checklists liefert die Checklisten
+ * @param checklistTemplates liefert die Checklisten-Vorlagen
+ * @param shortcutSettings liefert die Wahl der Shortcut-Vorlage
  * @param accentColors liefert die gewählte Akzentfarbe
  * @param diagnosticsLog nimmt aufgetretene Fehler auf
  */
@@ -69,6 +78,9 @@ suspend fun keepWidgetsUpToDate(
     tours: TourRepository,
     stations: StationRepository,
     logs: LogRepository,
+    checklists: ChecklistRepository,
+    checklistTemplates: ChecklistTemplateRepository,
+    shortcutSettings: ChecklistShortcutSettings,
     accentColors: Flow<AccentColor>,
     diagnosticsLog: DiagnosticsLogRepository,
 ) {
@@ -76,8 +88,9 @@ suspend fun keepWidgetsUpToDate(
     combine(
         observeTourWidgetState(vehicles, tours, stations, LocalDate::now, fallbackTitle),
         observeLogbookWidgetInputs(vehicles, logs),
+        observeChecklistWidgetState(vehicles, tours, checklistTemplates, checklists, shortcutSettings, Instant::now, ZoneId::systemDefault),
         accentColors,
-    ) { _, _, _ -> }
+    ) { _, _, _, _ -> }
         .debounce(UPDATE_DEBOUNCE)
         .catch { diagnosticsLog.appendWidgetFailure(it) }
         .collect {

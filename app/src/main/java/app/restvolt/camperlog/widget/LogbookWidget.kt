@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -31,9 +30,6 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import app.restvolt.camperlog.CamperLogApp
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.ui.labelRes
@@ -154,11 +150,6 @@ private fun StatusText(context: Context, row: LogWidgetRow) {
         is LogRowFeedback.UndoFailed -> ErrorText(context.getString(R.string.widget_logbook_undo_failed))
         null -> WidgetText(lastRecordedText(context.resources, row.lastDate, LocalDate.now()), secondary = true)
     }
-}
-
-@Composable
-private fun ErrorText(text: String) {
-    Text(text = text, style = TextStyle(color = GlanceTheme.colors.error, fontSize = 13.sp, fontWeight = FontWeight.Normal), maxLines = 1)
 }
 
 /** Zeile des kompakten Zuschnitts: ein einziger Knopf, dessen Beschriftung den Zustand der Zeile trägt. */

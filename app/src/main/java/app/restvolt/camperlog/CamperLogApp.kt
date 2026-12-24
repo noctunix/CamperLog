@@ -88,7 +88,7 @@ class CamperLogApp : Application() {
     }
 
     /**
-     * Beobachtet Fahrzeug, Touren, Stationen, Bordbuch und Akzentfarbe und zeichnet die Widgets bei Änderungen
+     * Beobachtet Fahrzeug, Touren, Stationen, Bordbuch, Checklisten und Akzentfarbe und zeichnet die Widgets bei Änderungen
      * neu; läuft unabhängig von der Activity. Ein bereits laufender Aufruf bleibt bestehen.
      */
     @Synchronized
@@ -101,6 +101,9 @@ class CamperLogApp : Application() {
                 tours = repository,
                 stations = stations,
                 logs = logbook,
+                checklists = checklists,
+                checklistTemplates = checklistTemplates,
+                shortcutSettings = checklistShortcutSettings,
                 accentColors = ThemeSettings(this@CamperLogApp).observeAccentColor(),
                 diagnosticsLog = diagnosticsLog,
             )

@@ -1652,4 +1652,16 @@
     <string name="widget_logbook_record_failed">Nicht gespeichert</string>
     <string name="widget_logbook_undo_failed">Rückgängig fehlgeschlagen</string>
     <string name="widget_logbook_undo_named">Rückgängig: %1$s</string>
+    <string name="widget_checklist_label">Checkliste</string>
+    <string name="widget_checklist_description">Zeigt deine Checkliste und lässt dich Punkte direkt auf dem Startbildschirm abhaken.</string>
+    <string name="widget_checklist_no_template">Lege eine Checklisten-Vorlage an</string>
+    <string name="widget_checklist_demo">Wähle dein eigenes Fahrzeug, um Checklisten zu nutzen</string>
+    <string name="widget_checklist_load_failed">Checkliste konnte nicht geladen werden</string>
+    <string name="widget_checklist_progress">%1$d/%2$d erledigt</string>
+    <string name="widget_checklist_all_done">Alles erledigt</string>
+    <string name="widget_checklist_start">Starten</string>
+    <string name="widget_checklist_not_saved">Nicht gespeichert</string>
+    <string name="widget_checklist_not_started">Nicht gestartet</string>
+    <string name="widget_checklist_item_done_cd">%1$s, erledigt</string>
+    <string name="widget_checklist_item_open_cd">%1$s, offen</string>
 </resources>

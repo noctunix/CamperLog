@@ -77,4 +77,13 @@ class WidgetIntentsTest {
     fun openChecklistTemplatesCarriesOnlyItsFlag() {
         assertViewIntentWithOnlyExtra(openChecklistTemplatesIntent(context), EXTRA_OPEN_CHECKLIST_TEMPLATES)
     }
+
+    @Test
+    fun openAppCarriesNoExtra() {
+        val intent = openAppIntent(context)
+
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals(null, intent.extras)
+    }
 }

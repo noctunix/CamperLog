@@ -1663,4 +1663,16 @@
     <string name="widget_logbook_record_failed">Not saved</string>
     <string name="widget_logbook_undo_failed">Undo failed</string>
     <string name="widget_logbook_undo_named">Undo: %1$s</string>
+    <string name="widget_checklist_label">Checklist</string>
+    <string name="widget_checklist_description">Shows your checklist and lets you tick items off right on the home screen.</string>
+    <string name="widget_checklist_no_template">Create a checklist template</string>
+    <string name="widget_checklist_demo">Choose your own vehicle to use checklists</string>
+    <string name="widget_checklist_load_failed">Could not load the checklist</string>
+    <string name="widget_checklist_progress">%1$d/%2$d done</string>
+    <string name="widget_checklist_all_done">All done</string>
+    <string name="widget_checklist_start">Start</string>
+    <string name="widget_checklist_not_saved">Not saved</string>
+    <string name="widget_checklist_not_started">Not started</string>
+    <string name="widget_checklist_item_done_cd">%1$s, done</string>
+    <string name="widget_checklist_item_open_cd">%1$s, not done</string>
 </resources>

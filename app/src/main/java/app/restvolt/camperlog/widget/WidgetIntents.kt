@@ -14,6 +14,9 @@ import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
 
 private fun viewIntent(context: Context) = Intent(context, MainActivity::class.java).apply { action = Intent.ACTION_VIEW }
 
+/** Öffnet die App an ihrem Startziel. */
+internal fun openAppIntent(context: Context): Intent = viewIntent(context)
+
 /** Öffnet die Detailseite der Tour [tourId]. */
 internal fun openTourIntent(context: Context, tourId: Long): Intent = viewIntent(context).putExtra(EXTRA_OPEN_TOUR_ID, tourId)
 

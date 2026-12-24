@@ -39,3 +39,8 @@ internal fun WidgetText(text: String, bold: Boolean = false, secondary: Boolean 
         maxLines = 1,
     )
 }
+
+@Composable
+internal fun ErrorText(text: String) {
+    Text(text = text, style = TextStyle(color = GlanceTheme.colors.error, fontSize = 13.sp, fontWeight = FontWeight.Normal), maxLines = 1)
+}
