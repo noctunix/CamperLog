@@ -3,7 +3,6 @@ package app.restvolt.camperlog.ui.detail
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +47,8 @@ import app.restvolt.camperlog.domain.trackLengthMeters
 import app.restvolt.camperlog.share.openAppDetailsSettings
 import app.restvolt.camperlog.tracking.TrackRecordingService
 import app.restvolt.camperlog.tracking.TrackRecordingSettings
+import app.restvolt.camperlog.tracking.TrackStartFlow
+import app.restvolt.camperlog.tracking.TrackStartResult
 import app.restvolt.camperlog.tracking.trackIntervalLabel
 import app.restvolt.camperlog.ui.PauseDurationDialog
 import app.restvolt.camperlog.ui.currentLocale
@@ -172,17 +173,20 @@ internal fun TrackRecordingSection(tourId: Long, tracks: TrackRepository, settin
         }
     }
 
-    fun startRecording() {
-        if (!settings.batteryHintShown && !isIgnoringBatteryOptimizations(context)) {
-            settings.batteryHintShown = true
-            showBatteryHint = true
-        }
-        TrackRecordingService.startForTour(context, tourId)
+    val startFlow = remember(context, settings) { TrackStartFlow.of(context, settings) }
+
+    fun onStarted(result: TrackStartResult) {
+        permissionDenied = false
+        if (result == TrackStartResult.STARTED_WITH_BATTERY_HINT) showBatteryHint = true
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        permissionDenied = !TrackRecordingService.hasLocationPermission(context)
-        if (!permissionDenied) startRecording()
+        if (TrackRecordingService.hasLocationPermission(context)) onStarted(startFlow.begin(tourId)) else permissionDenied = true
+    }
+
+    fun requestStart() {
+        val result = startFlow.begin(tourId)
+        if (result == TrackStartResult.PERMISSION_REQUIRED) permissionLauncher.launch(trackPermissions()) else onStarted(result)
     }
 
     Text(
@@ -266,12 +270,7 @@ internal fun TrackRecordingSection(tourId: Long, tracks: TrackRepository, settin
                     showResumedAfterBootHint = false
                     showResumedAfterTimedPauseHint = false
                     if (wantsOn) {
-                        if (TrackRecordingService.hasLocationPermission(context)) {
-                            permissionDenied = false
-                            startRecording()
-                        } else {
-                            permissionLauncher.launch(trackPermissions())
-                        }
+                        requestStart()
                     } else {
                         TrackRecordingService.stop(context)
                     }
@@ -283,11 +282,7 @@ internal fun TrackRecordingSection(tourId: Long, tracks: TrackRepository, settin
                 showStartFailedHint = false
                 showResumedAfterBootHint = false
                 showResumedAfterTimedPauseHint = false
-                if (TrackRecordingService.hasLocationPermission(context)) {
-                    startRecording()
-                } else {
-                    permissionLauncher.launch(trackPermissions())
-                }
+                requestStart()
             }) { Text(stringResource(R.string.tour_track_resume)) }
             OutlinedButton(onClick = { TrackRecordingService.stop(context) }) {
                 Text(stringResource(R.string.tour_track_stop))
@@ -336,9 +331,6 @@ internal fun TrackRecordingSection(tourId: Long, tracks: TrackRepository, settin
         )
     }
 }
-
-private fun isIgnoringBatteryOptimizations(context: Context): Boolean =
-    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
 
 /** Öffnet die Liste der Akkuoptimierung; ohne passende Systemseite die App-Einstellungen. */
 private fun openBatteryOptimizationSettings(context: Context) {
