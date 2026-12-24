@@ -962,6 +962,11 @@
     <string name="settings_checklist_shortcut">Checklist shortcut</string>
     <string name="settings_checklist_shortcut_hint">Which template the launcher shortcut starts as a checklist.</string>
     <string name="settings_checklist_shortcut_last_used">Last used template</string>
+    <string name="settings_tour_list_section">Tour list</string>
+    <string name="settings_tour_list_hint">Up to 4 fields per tour card.</string>
+    <string name="settings_tour_list_vehicle">Vehicle (all-vehicles view only)</string>
+    <string name="settings_tour_list_total_cost">Total costs</string>
+    <string name="settings_tour_list_cost_per_night">Cost per night</string>
     <string name="field_ferry_booking_reference">Booking reference</string>
     <string name="field_rating">Rating</string>
     <string name="field_manual_temperature">Temperature (°C)</string>

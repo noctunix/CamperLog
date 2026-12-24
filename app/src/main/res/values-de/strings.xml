@@ -951,6 +951,11 @@
     <string name="settings_checklist_shortcut">Checklisten-Shortcut</string>
     <string name="settings_checklist_shortcut_hint">Welche Vorlage der Launcher-Shortcut als Checkliste startet.</string>
     <string name="settings_checklist_shortcut_last_used">Zuletzt verwendete Vorlage</string>
+    <string name="settings_tour_list_section">Tourenliste</string>
+    <string name="settings_tour_list_hint">Bis zu 4 Felder pro Tourkarte.</string>
+    <string name="settings_tour_list_vehicle">Fahrzeug (nur in der Ansicht aller Fahrzeuge)</string>
+    <string name="settings_tour_list_total_cost">Gesamtkosten</string>
+    <string name="settings_tour_list_cost_per_night">Kosten pro Nacht</string>
     <string name="field_ferry_booking_reference">Buchungsnummer</string>
     <string name="field_rating">Bewertung</string>
     <string name="field_manual_temperature">Temperatur (°C)</string>

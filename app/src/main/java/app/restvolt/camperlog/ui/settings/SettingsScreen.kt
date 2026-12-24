@@ -49,6 +49,7 @@ import app.restvolt.camperlog.ui.rates.RatesViewModel
 import app.restvolt.camperlog.ui.theme.AccentColor
 import app.restvolt.camperlog.ui.theme.ReminderSettings
 import app.restvolt.camperlog.ui.theme.ThemeMode
+import app.restvolt.camperlog.ui.tours.TourCardSettings
 import kotlinx.coroutines.launch
 
 @Composable
@@ -67,6 +68,7 @@ fun SettingsScreen(
     diagnosticsLogSettings: DiagnosticsLogSettings,
     paymentMethods: PaymentMethodRepository,
     checklistShortcutViewModel: ChecklistShortcutViewModel,
+    tourCardSettings: TourCardSettings,
     guidedTours: List<GuidedTourEntry>,
     onBack: () -> Unit,
     onOpenRates: () -> Unit,
@@ -87,6 +89,7 @@ fun SettingsScreen(
     val weatherEnabled by weatherSettings.values.collectAsStateWithLifecycle()
     val diagnosticsLogEnabled by diagnosticsLogSettings.enabled.collectAsStateWithLifecycle()
     val checklistShortcut by checklistShortcutViewModel.uiState.collectAsStateWithLifecycle()
+    val tourCardMetrics by tourCardSettings.values.collectAsStateWithLifecycle()
     var pickOilInterval by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -226,6 +229,7 @@ fun SettingsScreen(
                     HomeLocationSection(homeLocationViewModel, locationEnabled, onEnableLocation = { locationSettings.enabled = true })
                 }
             }
+            item { TourListSection(tourCardMetrics, onToggle = tourCardSettings::setEnabled) }
             item { PaymentMethodsSection(paymentMethods) }
             if (checklistShortcut.templates.isNotEmpty()) {
                 item { ChecklistShortcutSection(checklistShortcut, onSelect = checklistShortcutViewModel::select) }

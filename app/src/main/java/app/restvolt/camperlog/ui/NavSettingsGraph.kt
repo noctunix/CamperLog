@@ -211,6 +211,7 @@ internal fun NavGraphBuilder.settingsGraph(
             diagnosticsLogSettings = diagnosticsLogSettings,
             paymentMethods = paymentMethods,
             checklistShortcutViewModel = viewModel { ChecklistShortcutViewModel(checklistTemplates, checklistShortcutSettings) },
+            tourCardSettings = tourCardSettings,
             guidedTours = guidedTourEntries(scope),
             onBack = { navController.popFrom(entry) },
             onOpenRates = { navController.navigate(RatesRoute) },
