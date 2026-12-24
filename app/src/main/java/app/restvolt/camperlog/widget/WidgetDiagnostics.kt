@@ -5,7 +5,7 @@ import app.restvolt.camperlog.domain.DiagnosticsLogRepository
 import app.restvolt.camperlog.domain.DiagnosticsLogSource
 import java.time.Instant
 
-private const val TAG = "TourWidget"
+private const val TAG = "Widget"
 
 /**
  * Schreibt den Fehler [error] eines Widget-Vorgangs als nicht fatalen Eintrag ins Diagnoseprotokoll.

@@ -49,8 +49,9 @@ import app.restvolt.camperlog.ui.stations.StationsWhatsNewSettings
 import app.restvolt.camperlog.ui.tours.TourCardSettings
 import app.restvolt.camperlog.ui.theme.ThemeSettings
 import app.restvolt.camperlog.widget.appendWidgetFailure
-import app.restvolt.camperlog.widget.hasTourWidgets
-import app.restvolt.camperlog.widget.keepTourWidgetsUpToDate
+import app.restvolt.camperlog.widget.WidgetMidnightScheduler
+import app.restvolt.camperlog.widget.hasWidgets
+import app.restvolt.camperlog.widget.keepWidgetsUpToDate
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,24 +78,24 @@ class CamperLogApp : Application() {
         )
     }
 
-    private var tourWidgetUpdates: Job? = null
+    private var widgetUpdates: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         installCrashLogging()
         TileHttpCache.install(this)
-        applicationScope.launch { if (hasTourWidgets(this@CamperLogApp)) startTourWidgetUpdates() }
+        applicationScope.launch { if (hasWidgets(this@CamperLogApp)) startWidgetUpdates() }
     }
 
     /**
-     * Beobachtet Fahrzeug, Touren, Stationen und Akzentfarbe und zeichnet die Widgets "Aktuelle Tour"
-     * bei Änderungen neu; läuft unabhängig von der Activity. Ein bereits laufender Aufruf bleibt bestehen.
+     * Beobachtet Fahrzeug, Touren, Stationen und Akzentfarbe und zeichnet die Widgets bei Änderungen
+     * neu; läuft unabhängig von der Activity. Ein bereits laufender Aufruf bleibt bestehen.
      */
     @Synchronized
-    fun startTourWidgetUpdates() {
-        if (tourWidgetUpdates?.isActive == true) return
-        tourWidgetUpdates = applicationScope.launch {
-            keepTourWidgetsUpToDate(
+    fun startWidgetUpdates() {
+        if (widgetUpdates?.isActive == true) return
+        widgetUpdates = applicationScope.launch {
+            keepWidgetsUpToDate(
                 context = this@CamperLogApp,
                 vehicles = vehicles,
                 tours = repository,
@@ -105,11 +106,19 @@ class CamperLogApp : Application() {
         }
     }
 
-    /** Beendet die von [startTourWidgetUpdates] gestartete Beobachtung, sobald das letzte Widget entfernt wurde. */
+    /** Beendet die Beobachtung und den Mitternachts-Job, sobald das letzte Widget irgendeines Typs entfernt wurde. */
+    fun stopWidgetUpdatesIfUnused() {
+        applicationScope.launch {
+            if (hasWidgets(this@CamperLogApp)) return@launch
+            stopWidgetUpdates()
+            WidgetMidnightScheduler(this@CamperLogApp).cancel()
+        }
+    }
+
     @Synchronized
-    fun stopTourWidgetUpdates() {
-        tourWidgetUpdates?.cancel()
-        tourWidgetUpdates = null
+    private fun stopWidgetUpdates() {
+        widgetUpdates?.cancel()
+        widgetUpdates = null
     }
 
     /** Gemeinsames Repository für alle Screens. */

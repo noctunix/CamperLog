@@ -1,6 +1,7 @@
 package app.restvolt.camperlog.widget
 
 import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import app.restvolt.camperlog.R
@@ -20,25 +21,31 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val UPDATE_DEBOUNCE = 500.milliseconds
 
-/**
- * Ob mindestens ein Widget "Aktuelle Tour" platziert ist.
- *
- * @param context beliebiger Context der App
- * @return `true`, wenn mindestens eine Instanz existiert
- */
-suspend fun hasTourWidgets(context: Context): Boolean =
-    GlanceAppWidgetManager(context).getGlanceIds(TourWidget::class.java).isNotEmpty()
+private val widgets: List<GlanceAppWidget> = listOf(TourWidget())
+
+private suspend fun placedWidgets(context: Context): List<GlanceAppWidget> {
+    val manager = GlanceAppWidgetManager(context)
+    return widgets.filter { manager.getGlanceIds(it.javaClass).isNotEmpty() }
+}
 
 /**
- * Zeichnet alle platzierten Widgets "Aktuelle Tour" neu; ohne Instanz geschieht nichts.
+ * Ob mindestens ein Widget der App platziert ist.
+ *
+ * @param context beliebiger Context der App
+ * @return `true`, wenn mindestens eine Instanz irgendeines Widget-Typs existiert
+ */
+suspend fun hasWidgets(context: Context): Boolean = placedWidgets(context).isNotEmpty()
+
+/**
+ * Zeichnet alle platzierten Widgets der App neu; ohne Instanz geschieht nichts.
  *
  * @param context beliebiger Context der App
  * @return `true`, wenn mindestens eine Instanz neu gezeichnet wurde
  */
-suspend fun updateTourWidgets(context: Context): Boolean {
-    if (!hasTourWidgets(context)) return false
-    TourWidget().updateAll(context)
-    return true
+suspend fun updateWidgets(context: Context): Boolean {
+    val placed = placedWidgets(context)
+    placed.forEach { it.updateAll(context) }
+    return placed.isNotEmpty()
 }
 
 /**
@@ -54,7 +61,7 @@ suspend fun updateTourWidgets(context: Context): Boolean {
  * @param diagnosticsLog nimmt aufgetretene Fehler auf
  */
 @OptIn(FlowPreview::class)
-suspend fun keepTourWidgetsUpToDate(
+suspend fun keepWidgetsUpToDate(
     context: Context,
     vehicles: VehicleRepository,
     tours: TourRepository,
@@ -68,7 +75,7 @@ suspend fun keepTourWidgetsUpToDate(
         .catch { diagnosticsLog.appendWidgetFailure(it) }
         .collect {
             try {
-                if (updateTourWidgets(context)) TourWidgetMidnightScheduler(context).ensureScheduled()
+                if (updateWidgets(context)) WidgetMidnightScheduler(context).ensureScheduled()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
