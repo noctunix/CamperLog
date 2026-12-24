@@ -23,8 +23,8 @@ class ChecklistViewModel(private val repository: ChecklistRepository, checklistI
     /** Dreht den Haken des Punkts mit [index] um und speichert sofort. */
     fun toggleItem(index: Int) {
         val checklist = uiState.value.checklist ?: return
-        val items = checklist.items.mapIndexed { i, item -> if (i == index) item.copy(checked = !item.checked) else item }
-        viewModelScope.launch { repository.save(checklist.copy(items = items)) }
+        val item = checklist.items.getOrNull(index) ?: return
+        viewModelScope.launch { repository.setItemChecked(checklist.id, index, item.text, !item.checked) }
     }
 
     /** Entfernt alle Haken. */

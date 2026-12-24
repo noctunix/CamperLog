@@ -160,4 +160,59 @@ class RoomChecklistRepositoryTest {
         assertEquals(otherVehicleId, moved.vehicleId)
         assertEquals(vehicleId, untouched.vehicleId)
     }
+
+    @Test
+    fun setItemCheckedChangesOnlyThatItemAndBumpsUpdatedAt() = runTest {
+        val id = repository.save(checklist())
+        now = Instant.parse("2026-03-01T10:00:00Z")
+
+        val changed = repository.setItemChecked(id, position = 0, text = "Dachluken schließen", checked = true)
+
+        val stored = checkNotNull(repository.allChecklists().first { it.id == id })
+        assertEquals(true, changed)
+        assertEquals(listOf(true, true), stored.items.map { it.checked })
+        assertEquals(now, stored.updatedAt)
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), stored.createdAt)
+    }
+
+    @Test
+    fun setItemCheckedCanClearAHook() = runTest {
+        val id = repository.save(checklist())
+
+        assertEquals(true, repository.setItemChecked(id, position = 1, text = "Trittstufe einfahren", checked = false))
+
+        assertEquals(listOf(false, false), repository.allChecklists().first { it.id == id }.items.map { it.checked })
+    }
+
+    @Test
+    fun setItemCheckedWithADifferentTextChangesNothing() = runTest {
+        val id = repository.save(checklist())
+        val before = checkNotNull(repository.allChecklists().first { it.id == id })
+        now = Instant.parse("2026-03-01T10:00:00Z")
+
+        val changed = repository.setItemChecked(id, position = 0, text = "Trittstufe einfahren", checked = true)
+
+        assertEquals(false, changed)
+        assertEquals(before, repository.allChecklists().first { it.id == id })
+    }
+
+    @Test
+    fun setItemCheckedForAMissingPositionOrChecklistChangesNothing() = runTest {
+        val id = repository.save(checklist())
+        val before = repository.allChecklists()
+
+        assertEquals(false, repository.setItemChecked(id, position = 5, text = "Dachluken schließen", checked = true))
+        assertEquals(false, repository.setItemChecked(id + 99, position = 0, text = "Dachluken schließen", checked = true))
+        assertEquals(before, repository.allChecklists())
+    }
+
+    @Test
+    fun setItemCheckedKeepsTheOtherItemsTickedMeanwhile() = runTest {
+        val id = repository.save(checklist().copy(items = listOf(ChecklistItem("A"), ChecklistItem("B"), ChecklistItem("C"))))
+
+        repository.setItemChecked(id, position = 0, text = "A", checked = true)
+        repository.setItemChecked(id, position = 2, text = "C", checked = true)
+
+        assertEquals(listOf(true, false, true), repository.allChecklists().first { it.id == id }.items.map { it.checked })
+    }
 }

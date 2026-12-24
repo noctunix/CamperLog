@@ -45,6 +45,9 @@ class RoomChecklistRepository(
         }
     }
 
+    override suspend fun setItemChecked(checklistId: Long, position: Int, text: String, checked: Boolean): Boolean =
+        dao.setItemChecked(checklistId, position, text, checked, clock().toEpochMilli())
+
     override suspend fun delete(id: Long) = dao.deleteById(id)
 
     override suspend fun restore(checklist: Checklist) {

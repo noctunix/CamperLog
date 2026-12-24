@@ -65,6 +65,20 @@ interface ChecklistDao {
         insertItems(items)
     }
 
+    @Query("UPDATE checklist_items SET checked = :checked WHERE checklist_id = :checklistId AND position = :position AND text = :text")
+    suspend fun updateItemChecked(checklistId: Long, position: Int, text: String, checked: Boolean): Int
+
+    @Query("UPDATE checklists SET updated_at = :updatedAtMillis WHERE id = :checklistId")
+    suspend fun touch(checklistId: Long, updatedAtMillis: Long)
+
+    /** Setzt den Haken des Punkts an [position], falls er noch den Text [text] trägt, und vermerkt die Änderung an der Checkliste. */
+    @Transaction
+    suspend fun setItemChecked(checklistId: Long, position: Int, text: String, checked: Boolean, updatedAtMillis: Long): Boolean {
+        if (updateItemChecked(checklistId, position, text, checked) == 0) return false
+        touch(checklistId, updatedAtMillis)
+        return true
+    }
+
     @Query("DELETE FROM checklists WHERE id = :id")
     suspend fun deleteById(id: Long)
 

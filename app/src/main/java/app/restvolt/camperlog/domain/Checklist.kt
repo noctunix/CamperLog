@@ -50,6 +50,20 @@ interface ChecklistRepository {
     /** Legt [checklist] an, wenn seine id 0 ist, sonst wird sie aktualisiert. */
     suspend fun save(checklist: Checklist): Long
 
+    /**
+     * Setzt den Haken des Punkts an [position] und lässt alle anderen Punkte unberührt, sodass ein
+     * gleichzeitiges Abhaken in App und Widget einander nicht überschreibt. Ist der Punkt dort nicht mehr
+     * der mit [text] (die Liste wurde inzwischen geändert), geschieht nichts.
+     *
+     * @param checklistId id der Checkliste
+     * @param position Index des Punkts in der Liste
+     * @param text Text, den der Punkt noch haben muss
+     * @param checked der neue Haken
+     * @return `true`, wenn der Punkt gefunden und gesetzt wurde
+     * @throws android.database.SQLException wenn der Haken nicht gespeichert werden kann
+     */
+    suspend fun setItemChecked(checklistId: Long, position: Int, text: String, checked: Boolean): Boolean
+
     /** Löscht die Checkliste mit [id]. */
     suspend fun delete(id: Long)
 

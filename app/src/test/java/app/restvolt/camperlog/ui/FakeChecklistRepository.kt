@@ -35,6 +35,14 @@ class FakeChecklistRepository(initial: List<Checklist> = emptyList()) : Checklis
         checklist.id
     }
 
+    override suspend fun setItemChecked(checklistId: Long, position: Int, text: String, checked: Boolean): Boolean {
+        val checklist = state.value.firstOrNull { it.id == checklistId } ?: return false
+        if (checklist.items.getOrNull(position)?.text != text) return false
+        val items = checklist.items.mapIndexed { index, item -> if (index == position) item.copy(checked = checked) else item }
+        state.value = state.value.map { if (it.id == checklistId) it.copy(items = items) else it }
+        return true
+    }
+
     override suspend fun delete(id: Long) {
         state.value = state.value.filterNot { it.id == id }
     }
