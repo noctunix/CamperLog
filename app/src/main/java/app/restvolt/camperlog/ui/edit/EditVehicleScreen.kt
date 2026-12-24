@@ -60,6 +60,7 @@ import app.restvolt.camperlog.domain.TransmissionType
 import app.restvolt.camperlog.domain.VehicleError
 import app.restvolt.camperlog.domain.VehicleField
 import app.restvolt.camperlog.domain.allowsAny
+import app.restvolt.camperlog.domain.isValidLoadIndexInput
 import app.restvolt.camperlog.domain.formatAmount
 import app.restvolt.camperlog.domain.formatApproxPs
 import app.restvolt.camperlog.ui.BackTopBar
@@ -438,6 +439,7 @@ private fun VehicleForm(state: EditVehicleUiState, viewModel: EditVehicleViewMod
                 AxleFields(
                     index = index,
                     axle = axle,
+                    showLoadIndexErrors = VehicleField.LOAD_INDEX in state.errors,
                     canRemove = index >= 2,
                     onChange = { transform ->
                         change { form -> form.copy(axles = form.axles.mapIndexed { i, a -> if (i == index) transform(a) else a }) }
@@ -571,11 +573,22 @@ private fun SectionHeading(text: String) {
 }
 
 /**
- * Formularfelder einer Achse: Reifengröße, Schalter für Doppelbereifung und bei dessen Aktivierung
- * eine zweite Reifengröße. Ab der dritten Achse ([canRemove]) kommt ein Löschen-Button hinzu.
+ * Formularfelder einer Achse: Reifengröße, Lastindex, Schalter für Doppelbereifung und bei dessen
+ * Aktivierung eine zweite Reifengröße samt Lastindex. Ab der dritten Achse ([canRemove]) kommt ein
+ * Löschen-Button hinzu; [showLoadIndexErrors] zeigt ungültige Lastindizes als Fehler an.
  */
 @Composable
-private fun AxleFields(index: Int, axle: AxleInput, canRemove: Boolean, onChange: ((AxleInput) -> AxleInput) -> Unit, onRemove: () -> Unit) {
+private fun AxleFields(
+    index: Int,
+    axle: AxleInput,
+    showLoadIndexErrors: Boolean,
+    canRemove: Boolean,
+    onChange: ((AxleInput) -> AxleInput) -> Unit,
+    onRemove: () -> Unit,
+) {
+    @Composable fun loadIndexError(text: String): String? =
+        if (showLoadIndexErrors && !isValidLoadIndexInput(text)) VehicleError.INVALID_LOAD_INDEX.messageRes(VehicleField.LOAD_INDEX) else null
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -597,6 +610,14 @@ private fun AxleFields(index: Int, axle: AxleInput, canRemove: Boolean, onChange
             onValueChange = { value -> onChange { it.copy(tireSize = value) } },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
         )
+        FormTextField(
+            label = stringResource(R.string.field_load_index),
+            value = axle.loadIndex,
+            onValueChange = { value -> onChange { it.copy(loadIndex = value) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+            error = loadIndexError(axle.loadIndex),
+            hint = if (axle.dualTires) stringResource(R.string.field_load_index_dual_hint) else null,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -614,6 +635,13 @@ private fun AxleFields(index: Int, axle: AxleInput, canRemove: Boolean, onChange
                 value = axle.secondTireSize,
                 onValueChange = { value -> onChange { it.copy(secondTireSize = value) } },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
+            )
+            FormTextField(
+                label = stringResource(R.string.field_second_load_index),
+                value = axle.secondLoadIndex,
+                onValueChange = { value -> onChange { it.copy(secondLoadIndex = value) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                error = loadIndexError(axle.secondLoadIndex),
             )
         }
     }

@@ -510,6 +510,10 @@
     <string name="vehicle_axle_dual_value">%1$s (Doppelbereifung: %2$s)</string>
     <string name="vehicle_add_axle">Achse hinzufügen</string>
     <string name="vehicle_remove_axle">Achse entfernen</string>
+    <string name="field_load_index">Lastindex (LI)</string>
+    <string name="field_second_load_index">Zweiter Lastindex (LI)</string>
+    <string name="field_load_index_dual_hint">Bei Doppelbereifung den Index für Zwillingsmontage eintragen (zweite Zahl, z. B. 114 bei 116/114).</string>
+    <string name="vehicle_tire_load_index">LI %1$d</string>
     <string name="field_tire_pressure_front">Reifendruck vorne</string>
     <string name="field_tire_pressure_rear">Reifendruck hinten</string>
     <string name="field_required_energy_types">Benötigt</string>
@@ -562,6 +566,7 @@
     <string name="error_date_required">Datum erforderlich</string>
     <string name="error_description_required">Beschreibung erforderlich</string>
     <string name="error_invalid_phone">Nur Ziffern, Leerzeichen und + - / ( ) sind erlaubt.</string>
+    <string name="error_invalid_load_index">Gib einen Lastindex von %1$d bis %2$d ein.</string>
 
     <!-- Datenblatt Fahrzeug -->
     <string name="vehicle_not_found">Dieses Fahrzeug existiert nicht mehr.</string>
@@ -585,6 +590,8 @@
     <string name="vehicle_axle_rear">Hinterachse</string>
     <string name="vehicle_axle_reserve">%1$s: %2$s Reserve</string>
     <string name="vehicle_axle_overloaded">%1$s: %2$s über dem Limit</string>
+    <string name="vehicle_tires_reserve">Reifen %1$s: %2$s Reserve</string>
+    <string name="vehicle_tires_overloaded">Reifen %1$s: %2$s über dem Limit</string>
     <string name="vehicle_axle_load_disclaimer">Werte müssen durch echtes Wiegen verifiziert werden, keine Rechtsgrundlage.</string>
     <string name="vehicle_plan_load_action">Beladung planen</string>
     <string name="vehicle_call_action">%1$s anrufen, %2$s</string>
@@ -1543,6 +1550,8 @@
     <string name="load_name_required">Name erforderlich</string>
     <string name="load_result_title">Erwartete Beladung</string>
     <string name="load_result_total">Gesamtgewicht</string>
+    <string name="load_result_front_tires">Reifen Vorderachse</string>
+    <string name="load_result_rear_tires">Reifen Hinterachse</string>
     <string name="load_result_limit">Zulässig</string>
     <string name="load_result_within_limit">%1$s Reserve (%2$s)</string>
     <string name="load_result_over_limit">%1$s über dem zulässigen Wert</string>

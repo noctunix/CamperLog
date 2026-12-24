@@ -510,6 +510,10 @@
     <string name="vehicle_axle_dual_value">%1$s (dual tyres: %2$s)</string>
     <string name="vehicle_add_axle">Add axle</string>
     <string name="vehicle_remove_axle">Remove axle</string>
+    <string name="field_load_index">Load index (LI)</string>
+    <string name="field_second_load_index">Second load index (LI)</string>
+    <string name="field_load_index_dual_hint">With dual tyres, enter the dual-mounting index (second number, e.g. 114 for 116/114).</string>
+    <string name="vehicle_tire_load_index">LI %1$d</string>
     <string name="field_tire_pressure_front">Tyre pressure front</string>
     <string name="field_tire_pressure_rear">Tyre pressure rear</string>
     <string name="field_required_energy_types">Needs</string>
@@ -562,6 +566,7 @@
     <string name="error_date_required">Date required</string>
     <string name="error_description_required">Description required</string>
     <string name="error_invalid_phone">Only digits, spaces and + - / ( ) are allowed.</string>
+    <string name="error_invalid_load_index">Enter a load index from %1$d to %2$d.</string>
 
     <!-- Vehicle sheet -->
     <string name="vehicle_not_found">This vehicle no longer exists.</string>
@@ -585,6 +590,8 @@
     <string name="vehicle_axle_rear">Rear axle</string>
     <string name="vehicle_axle_reserve">%1$s: %2$s reserve</string>
     <string name="vehicle_axle_overloaded">%1$s: %2$s over the limit</string>
+    <string name="vehicle_tires_reserve">%1$s tyres: %2$s reserve</string>
+    <string name="vehicle_tires_overloaded">%1$s tyres: %2$s over the limit</string>
     <string name="vehicle_axle_load_disclaimer">Values must be verified by actual weighing, not a legal basis.</string>
     <string name="vehicle_plan_load_action">Plan load</string>
     <string name="vehicle_call_action">Call %1$s, %2$s</string>
@@ -1554,6 +1561,8 @@
     <string name="load_name_required">Name required</string>
     <string name="load_result_title">Expected load</string>
     <string name="load_result_total">Total weight</string>
+    <string name="load_result_front_tires">Front axle tyres</string>
+    <string name="load_result_rear_tires">Rear axle tyres</string>
     <string name="load_result_limit">Limit</string>
     <string name="load_result_within_limit">%1$s reserve (%2$s)</string>
     <string name="load_result_over_limit">Over the limit by %1$s</string>

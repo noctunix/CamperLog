@@ -22,6 +22,7 @@ import app.restvolt.camperlog.domain.LogRecency
 import app.restvolt.camperlog.domain.LogType
 import app.restvolt.camperlog.domain.LteQuality
 import app.restvolt.camperlog.domain.MAX_BATTERY_AH
+import app.restvolt.camperlog.domain.MAX_LOAD_INDEX
 import app.restvolt.camperlog.domain.MAX_DIMENSION_CM
 import app.restvolt.camperlog.domain.MAX_DISPLACEMENT_CC
 import app.restvolt.camperlog.domain.MAX_ODOMETER_KM
@@ -30,6 +31,7 @@ import app.restvolt.camperlog.domain.MAX_SOLAR_WP
 import app.restvolt.camperlog.domain.MAX_TANK_L
 import app.restvolt.camperlog.domain.MAX_TIRE_PRESSURE_BAR
 import app.restvolt.camperlog.domain.MAX_WEIGHT_KG
+import app.restvolt.camperlog.domain.MIN_LOAD_INDEX
 import androidx.annotation.DrawableRes
 import app.restvolt.camperlog.domain.PitchSlope
 import app.restvolt.camperlog.domain.PlaceCategoryKind
@@ -228,6 +230,7 @@ val VehicleField.labelRes: Int
         VehicleField.LAST_OIL_CHANGE_ODOMETER_KM -> R.string.field_last_oil_change_odometer
         VehicleField.SALE_ODOMETER_KM -> R.string.field_sale_odometer
         VehicleField.DISPLACEMENT_CC -> R.string.field_displacement
+        VehicleField.LOAD_INDEX -> R.string.field_load_index
     }
 
 /** Anzeigetext der Schaltungsart. */
@@ -290,6 +293,7 @@ fun VehicleError.messageRes(field: VehicleField): String {
         VehicleError.INVALID_AMOUNT -> stringResource(R.string.error_invalid_amount)
         VehicleError.AMOUNT_TOO_LARGE -> stringResource(R.string.error_amount_too_large, "")
         VehicleError.INVALID_PHONE -> stringResource(R.string.error_invalid_phone)
+        VehicleError.INVALID_LOAD_INDEX -> stringResource(R.string.error_invalid_load_index, MIN_LOAD_INDEX, MAX_LOAD_INDEX)
         VehicleError.NOT_POSITIVE -> stringResource(R.string.error_must_be_positive, vehicleFieldBound(field).second)
         VehicleError.TOO_LARGE -> {
             val (max, unit) = vehicleFieldBound(field)

@@ -120,6 +120,21 @@ class EditVehicleViewModelTest {
         assertEquals("12km", viewModel.uiState.value.input.purchasePrice)
     }
 
+    /** Ein Lastindex außerhalb der Tabelle fällt für den gespeicherten Stand weg, der gültige der anderen Achse bleibt. */
+    @Test
+    fun invalidLoadIndex_isDroppedWhileTheValidOneIsKept() = runTest {
+        val vehicles = repositoryWithOtherVehicle()
+        val viewModel = newViewModel(vehicles)
+
+        viewModel.onInputChange {
+            it.copy(name = "Wohnmobil", axles = listOf(AxleInput(loadIndex = "999"), AxleInput(loadIndex = "116")))
+        }
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, 116), vehicles.createdVehicle().axles.map { axle -> axle.loadIndex })
+        assertEquals("999", viewModel.uiState.value.input.axles[0].loadIndex)
+    }
+
     @Test
     fun saveFailure_setsSaveFailedFlag() = runTest {
         val vehicles = repositoryWithOtherVehicle()

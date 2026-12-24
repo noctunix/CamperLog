@@ -2,6 +2,7 @@ package app.restvolt.camperlog.ui.vehicle
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,7 @@ import app.restvolt.camperlog.domain.formatKg
 import app.restvolt.camperlog.domain.formatLitres
 import app.restvolt.camperlog.domain.formatPower
 import app.restvolt.camperlog.domain.formatWp
+import app.restvolt.camperlog.domain.tireLoadCheck
 import app.restvolt.camperlog.share.copyToClipboard
 import app.restvolt.camperlog.share.tryStart
 import app.restvolt.camperlog.ui.EmptyHint
@@ -608,20 +610,35 @@ private fun OverweightWarning(overweightText: String) {
     }
 }
 
+/** Eine Zeile der Achslast-Ampel; [reserveKg] ist negativ bei Überladung. */
+private data class AxleStatusRow(
+    @StringRes val reserveRes: Int,
+    @StringRes val overloadedRes: Int,
+    val label: String,
+    val reserveKg: Int,
+)
+
 /**
  * Ampel je Achse: grün mit Reservetext, rot mit Überladungstext. Eine Achse erscheint nur, wenn für
  * sie sowohl die zulässige als auch die gemessene Last erfasst sind; sonst wird sie weggelassen.
- * Erscheint mindestens eine Achse, folgt darunter der Pflichthinweis zum echten Wiegen.
+ * Ist zusätzlich ein Lastindex der Reifen erfasst, folgt direkt darunter die Reifenprüfung der Achse.
+ * Erscheint mindestens eine Zeile, folgt darunter der Pflichthinweis zum echten Wiegen.
  */
 @Composable
 private fun AxleLoadStatus(vehicle: Vehicle, locale: Locale) {
-    val rows = buildList {
-        vehicle.frontAxleReserveKg?.let { add(stringResource(R.string.vehicle_axle_front) to it) }
-        vehicle.rearAxleReserveKg?.let { add(stringResource(R.string.vehicle_axle_rear) to it) }
-    }
+    val frontLabel = stringResource(R.string.vehicle_axle_front)
+    val rearLabel = stringResource(R.string.vehicle_axle_rear)
+    val rows = listOfNotNull(
+        vehicle.frontAxleReserveKg?.let { AxleStatusRow(R.string.vehicle_axle_reserve, R.string.vehicle_axle_overloaded, frontLabel, it) },
+        vehicle.tireLoadCheck(0, vehicle.measuredFrontAxleKg?.toDouble())
+            ?.let { AxleStatusRow(R.string.vehicle_tires_reserve, R.string.vehicle_tires_overloaded, frontLabel, it.reserveKg.toInt()) },
+        vehicle.rearAxleReserveKg?.let { AxleStatusRow(R.string.vehicle_axle_reserve, R.string.vehicle_axle_overloaded, rearLabel, it) },
+        vehicle.tireLoadCheck(1, vehicle.measuredRearAxleKg?.toDouble())
+            ?.let { AxleStatusRow(R.string.vehicle_tires_reserve, R.string.vehicle_tires_overloaded, rearLabel, it.reserveKg.toInt()) },
+    )
     if (rows.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        rows.forEach { (axleLabel, reserveKg) ->
+        rows.forEach { (reserveRes, overloadedRes, axleLabel, reserveKg) ->
             val overloaded = reserveKg < 0
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
@@ -630,9 +647,9 @@ private fun AxleLoadStatus(vehicle: Vehicle, locale: Locale) {
                     tint = if (overloaded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 )
                 val text = if (overloaded) {
-                    stringResource(R.string.vehicle_axle_overloaded, axleLabel, formatKg(abs(reserveKg), locale))
+                    stringResource(overloadedRes, axleLabel, formatKg(abs(reserveKg), locale))
                 } else {
-                    stringResource(R.string.vehicle_axle_reserve, axleLabel, formatKg(reserveKg, locale))
+                    stringResource(reserveRes, axleLabel, formatKg(reserveKg, locale))
                 }
                 Text(
                     text,
@@ -731,15 +748,20 @@ private fun engineRows(vehicle: Vehicle, locale: Locale): List<Pair<String, Stri
     vehicle.transmission?.let { add(stringResource(R.string.field_transmission) to stringResource(it.labelRes)) }
 }
 
+/** Reifengröße und Lastindex als "225/75 R16 C · LI 116"; leer, wenn beides fehlt. */
+@Composable
+private fun tireLabel(size: String, loadIndex: Int?): String = listOfNotNull(
+    size.takeIf(String::isNotBlank),
+    loadIndex?.let { stringResource(R.string.vehicle_tire_load_index, it) },
+).joinToString(" · ")
+
 @Composable
 private fun tireRows(vehicle: Vehicle, locale: Locale): List<Pair<String, String>> = buildList {
     vehicle.axles.forEachIndexed { index, axle ->
-        if (axle.tireSize.isBlank()) return@forEachIndexed
-        val value = if (axle.dualTires && axle.secondTireSize.isNotBlank()) {
-            stringResource(R.string.vehicle_axle_dual_value, axle.tireSize, axle.secondTireSize)
-        } else {
-            axle.tireSize
-        }
+        val first = tireLabel(axle.tireSize, axle.loadIndex)
+        if (first.isEmpty()) return@forEachIndexed
+        val second = if (axle.dualTires) tireLabel(axle.secondTireSize, axle.secondLoadIndex) else ""
+        val value = if (second.isNotEmpty()) stringResource(R.string.vehicle_axle_dual_value, first, second) else first
         add(stringResource(R.string.vehicle_axle_heading, index + 1) to value)
     }
     vehicle.tirePressureFrontMbar?.let { add(stringResource(R.string.field_tire_pressure_front) to formatBar(it, locale)) }

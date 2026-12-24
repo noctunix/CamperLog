@@ -12,6 +12,7 @@ import app.restvolt.camperlog.domain.VehicleError
 import app.restvolt.camperlog.domain.VehicleField
 import app.restvolt.camperlog.domain.VehicleInput
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.domain.isValidLoadIndexInput
 import app.restvolt.camperlog.domain.toInput
 import app.restvolt.camperlog.domain.toVehicle
 import app.restvolt.camperlog.domain.validate
@@ -212,6 +213,14 @@ class EditVehicleViewModel(
                 VehicleField.INSURER_CLAIMS_PHONE -> sanitized.copy(insurerClaimsPhone = "")
                 VehicleField.POWER_KW -> sanitized.copy(powerKw = "")
                 VehicleField.DISPLACEMENT_CC -> sanitized.copy(displacementCc = "")
+                VehicleField.LOAD_INDEX -> sanitized.copy(
+                    axles = sanitized.axles.map { axle ->
+                        axle.copy(
+                            loadIndex = axle.loadIndex.takeIf(::isValidLoadIndexInput).orEmpty(),
+                            secondLoadIndex = axle.secondLoadIndex.takeIf(::isValidLoadIndexInput).orEmpty(),
+                        )
+                    },
+                )
                 VehicleField.TIRE_PRESSURE_FRONT -> sanitized.copy(tirePressureFrontBar = "")
                 VehicleField.TIRE_PRESSURE_REAR -> sanitized.copy(tirePressureRearBar = "")
                 VehicleField.FUEL_TANK -> sanitized.copy(fuelTankL = "")

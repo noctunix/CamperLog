@@ -525,6 +525,8 @@ private fun ResultCard(vehicle: Vehicle, forecast: LoadForecast, locale: Locale,
         forecast.totalKg?.let { LoadLimitRow(stringResource(R.string.load_result_total), it, forecast.totalCheck, locale) }
         forecast.frontAxleKg?.let { LoadLimitRow(stringResource(R.string.vehicle_axle_front), it, forecast.frontAxleCheck, locale) }
         forecast.rearAxleKg?.let { LoadLimitRow(stringResource(R.string.vehicle_axle_rear), it, forecast.rearAxleCheck, locale) }
+        forecast.frontTireCheck?.let { LoadLimitRow(stringResource(R.string.load_result_front_tires), it.valueKg, it, locale) }
+        forecast.rearTireCheck?.let { LoadLimitRow(stringResource(R.string.load_result_rear_tires), it.valueKg, it, locale) }
         Text(
             stringResource(R.string.load_result_delta, formatSignedKg(forecast.deltaKg, locale)),
             style = MaterialTheme.typography.bodyLarge,
