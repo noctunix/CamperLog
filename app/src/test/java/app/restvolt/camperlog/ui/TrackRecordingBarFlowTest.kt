@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +14,7 @@ import app.restvolt.camperlog.domain.Money
 import app.restvolt.camperlog.domain.Tour
 import app.restvolt.camperlog.domain.TourType
 import app.restvolt.camperlog.tracking.ActiveRecording
+import app.restvolt.camperlog.tracking.TrackRecordingService
 import app.restvolt.camperlog.tracking.TrackRecordingSettings
 import app.restvolt.camperlog.ui.theme.AccentColor
 import app.restvolt.camperlog.ui.theme.CamperLogTheme
@@ -23,12 +24,15 @@ import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Leiste über der Navigation: sichtbar, solange eine Tour markiert ist; Pausieren/Fortsetzen und Beenden. */
@@ -37,7 +41,7 @@ import org.robolectric.annotation.Config
 class TrackRecordingBarFlowTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private val settings get() = TrackRecordingSettings.get(context)
@@ -85,6 +89,59 @@ class TrackRecordingBarFlowTest {
 
         compose.onNodeWithText("GPS-Track pausiert").assertExists()
         compose.onNodeWithContentDescription("Aufzeichnung fortsetzen").assertExists()
+    }
+
+    private fun grantLocation() {
+        shadowOf(compose.activity.application).grantPermissions(
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.POST_NOTIFICATIONS",
+        )
+    }
+
+    @Test
+    fun resumingWithoutLocationPermission_requestsItAndDoesNotStartTheService() {
+        settings.trackedTourId = 1
+        start(lofoten())
+
+        compose.onNodeWithContentDescription("Aufzeichnung fortsetzen").performClick()
+        compose.waitForIdle()
+
+        val requested = shadowOf(compose.activity).lastRequestedPermission
+        assertTrue(requested?.requestedPermissions?.contains("android.permission.ACCESS_FINE_LOCATION") == true)
+        assertNull(shadowOf(compose.activity.application).nextStartedService)
+        assertFalse(settings.batteryHintShown)
+    }
+
+    @Test
+    fun resumingWithLocationPermission_startsTheServiceForTheTrackedTour() {
+        settings.trackedTourId = 1
+        grantLocation()
+        start(lofoten())
+
+        compose.onNodeWithContentDescription("Aufzeichnung fortsetzen").performClick()
+        compose.waitForIdle()
+
+        val started = shadowOf(compose.activity.application).nextStartedService
+        assertEquals(TrackRecordingService::class.java.name, started.component?.className)
+        assertEquals(1L, started.getLongExtra("tour_id", -1))
+    }
+
+    @Test
+    fun resuming_showsTheBatteryHintOnlyOnce() {
+        settings.trackedTourId = 1
+        grantLocation()
+        start(lofoten())
+
+        compose.onNodeWithContentDescription("Aufzeichnung fortsetzen").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Aufzeichnung im Hintergrund").assertExists()
+        assertTrue(settings.batteryHintShown)
+        compose.onNodeWithText("Jetzt nicht").performClick()
+        compose.onNodeWithContentDescription("Aufzeichnung fortsetzen").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Aufzeichnung im Hintergrund").assertDoesNotExist()
     }
 
     @Test

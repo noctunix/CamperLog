@@ -67,6 +67,7 @@ internal fun TrackRecordingBar(
     val scheduledResumeAtMillis by settings.scheduledResumeAtMillisFlow.collectAsStateWithLifecycle()
     val resumedAfterTimedPause by settings.resumedAfterTimedPauseFlow.collectAsStateWithLifecycle()
     var showPauseDurationDialog by rememberSaveable { mutableStateOf(false) }
+    val starter = rememberTrackStarter(settings)
     val isRunning = active?.tourId == tourId
     val locale = currentLocale()
     val fallbackTitle = stringResource(R.string.detail_fallback_title)
@@ -122,13 +123,16 @@ internal fun TrackRecordingBar(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                if (!isRunning && starter.permissionDenied) {
+                    Text(stringResource(R.string.settings_track_denied_hint), style = MaterialTheme.typography.bodySmall)
+                }
             }
             if (isRunning) {
                 IconButton(onClick = { showPauseDurationDialog = true }) {
                     Icon(painterResource(R.drawable.ic_pause), contentDescription = stringResource(R.string.tour_track_pause))
                 }
             } else {
-                IconButton(onClick = { TrackRecordingService.startForTour(context, tourId) }) {
+                IconButton(onClick = { starter.start(tourId) }) {
                     Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = stringResource(R.string.tour_track_resume))
                 }
             }
@@ -137,6 +141,8 @@ internal fun TrackRecordingBar(
             }
         }
     }
+
+    TrackBatteryHintDialog(starter)
 
     if (showPauseDurationDialog) {
         PauseDurationDialog(
