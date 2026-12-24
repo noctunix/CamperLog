@@ -62,9 +62,7 @@ fun DiagnosticsLogScreen(repository: DiagnosticsLogRepository, onBack: () -> Uni
     val snackbar = remember { SnackbarHostState() }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     val locale = currentLocale()
-    val crashLabel = stringResource(R.string.diagnostics_log_source_crash)
-    val trackRecordingLabel = stringResource(R.string.diagnostics_log_source_track_recording)
-    fun sourceLabel(source: DiagnosticsLogSource) = if (source == DiagnosticsLogSource.CRASH) crashLabel else trackRecordingLabel
+    fun sourceLabel(source: DiagnosticsLogSource) = resources.getString(source.labelRes)
 
     Scaffold(
         topBar = {
@@ -179,6 +177,7 @@ private val DiagnosticsLogSource.labelRes: Int
     get() = when (this) {
         DiagnosticsLogSource.CRASH -> R.string.diagnostics_log_source_crash
         DiagnosticsLogSource.TRACK_RECORDING -> R.string.diagnostics_log_source_track_recording
+        DiagnosticsLogSource.WIDGET -> R.string.diagnostics_log_source_widget
     }
 
 private fun DiagnosticsLogEntry.toShareText(locale: Locale, sourceLabel: String): String = buildString {

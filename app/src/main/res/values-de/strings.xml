@@ -197,6 +197,7 @@
     <string name="diagnostics_log_fatal">Absturz</string>
     <string name="diagnostics_log_source_crash">Absturz</string>
     <string name="diagnostics_log_source_track_recording">Trackaufzeichnung</string>
+    <string name="diagnostics_log_source_widget">Widget</string>
     <string name="diagnostics_log_show_details">Details zeigen</string>
     <string name="diagnostics_log_hide_details">Details verbergen</string>
     <string name="settings_open_about">Über CamperLog</string>

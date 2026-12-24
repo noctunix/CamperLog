@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 
 /** Herkunft eines Diagnoseprotokoll-Eintrags. */
-enum class DiagnosticsLogSource { CRASH, TRACK_RECORDING }
+enum class DiagnosticsLogSource { CRASH, TRACK_RECORDING, WIDGET }
 
 /**
  * Ein Eintrag im lokalen, rotierenden Diagnoseprotokoll ("Fehlerprotokoll" in den Einstellungen).
