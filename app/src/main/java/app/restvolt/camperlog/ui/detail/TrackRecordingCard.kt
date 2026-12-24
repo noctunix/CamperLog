@@ -1,11 +1,5 @@
 package app.restvolt.camperlog.ui.detail
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,13 +41,12 @@ import app.restvolt.camperlog.domain.trackLengthMeters
 import app.restvolt.camperlog.share.openAppDetailsSettings
 import app.restvolt.camperlog.tracking.TrackRecordingService
 import app.restvolt.camperlog.tracking.TrackRecordingSettings
-import app.restvolt.camperlog.tracking.TrackStartFlow
-import app.restvolt.camperlog.tracking.TrackStartResult
 import app.restvolt.camperlog.tracking.trackIntervalLabel
 import app.restvolt.camperlog.ui.PauseDurationDialog
+import app.restvolt.camperlog.ui.TrackBatteryHintDialog
 import app.restvolt.camperlog.ui.currentLocale
+import app.restvolt.camperlog.ui.rememberTrackStarter
 import app.restvolt.camperlog.ui.settings.SwitchSettingRow
-import app.restvolt.camperlog.ui.settings.trackPermissions
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -152,9 +145,7 @@ internal fun TrackRecordingSection(
     val resumedAfterBoot by settings.resumedAfterBootFlow.collectAsStateWithLifecycle()
     val scheduledResumeAtMillis by settings.scheduledResumeAtMillisFlow.collectAsStateWithLifecycle()
     val resumedAfterTimedPause by settings.resumedAfterTimedPauseFlow.collectAsStateWithLifecycle()
-    var showBatteryHint by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    var permissionDenied by rememberSaveable { mutableStateOf(false) }
     var showStartFailedHint by rememberSaveable { mutableStateOf(false) }
     var showResumedAfterBootHint by rememberSaveable { mutableStateOf(false) }
     var showResumedAfterTimedPauseHint by rememberSaveable { mutableStateOf(false) }
@@ -188,21 +179,9 @@ internal fun TrackRecordingSection(
         }
     }
 
-    val startFlow = remember(context, settings) { TrackStartFlow.of(context, settings) }
+    val starter = rememberTrackStarter(settings)
 
-    fun onStarted(result: TrackStartResult) {
-        permissionDenied = false
-        if (result == TrackStartResult.STARTED_WITH_BATTERY_HINT) showBatteryHint = true
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (TrackRecordingService.hasLocationPermission(context)) onStarted(startFlow.begin(tourId)) else permissionDenied = true
-    }
-
-    fun requestStart() {
-        val result = startFlow.begin(tourId)
-        if (result == TrackStartResult.PERMISSION_REQUIRED) permissionLauncher.launch(trackPermissions()) else onStarted(result)
-    }
+    fun requestStart() = starter.start(tourId)
 
     LaunchedEffect(startRequested) {
         if (!startRequested) return@LaunchedEffect
@@ -261,7 +240,7 @@ internal fun TrackRecordingSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (permissionDenied) {
+        if (starter.permissionDenied) {
             Text(
                 stringResource(R.string.settings_track_denied_hint),
                 style = MaterialTheme.typography.bodyMedium,
@@ -318,22 +297,7 @@ internal fun TrackRecordingSection(
         }
     }
 
-    if (showBatteryHint) {
-        AlertDialog(
-            onDismissRequest = { showBatteryHint = false },
-            title = { Text(stringResource(R.string.track_battery_title)) },
-            text = { Text(stringResource(R.string.track_battery_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showBatteryHint = false
-                    openBatteryOptimizationSettings(context)
-                }) { Text(stringResource(R.string.track_battery_open)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showBatteryHint = false }) { Text(stringResource(R.string.track_battery_later)) }
-            },
-        )
-    }
+    TrackBatteryHintDialog(starter)
 
     if (confirmDelete) {
         AlertDialog(
@@ -350,15 +314,6 @@ internal fun TrackRecordingSection(
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
-    }
-}
-
-/** Öffnet die Liste der Akkuoptimierung; ohne passende Systemseite die App-Einstellungen. */
-private fun openBatteryOptimizationSettings(context: Context) {
-    try {
-        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-    } catch (_: ActivityNotFoundException) {
-        context.openAppDetailsSettings()
     }
 }
 
