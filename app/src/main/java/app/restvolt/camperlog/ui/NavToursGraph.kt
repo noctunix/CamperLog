@@ -1,6 +1,7 @@
 package app.restvolt.camperlog.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,8 @@ private enum class PendingFirstRunAction { ADD_TOUR, ADD_STATION }
  * Navigationsziele: Touren-Reiter mit Tourdetail, Tagebuch, Tourkarte und Übersicht.
  * [logbookViewModel] ist Activity-gebunden und dieselbe Instanz wie im Tools-Reiter, damit die
  * Schnellzugriffsreihe der Tourenliste die Bordbuch-Kacheln ohne eigene Kopie des Zustands zeigt.
+ * [pendingStartTrackingTourId] ist die Tour, deren Aufzeichnung die Detailseite beim Öffnen startet;
+ * [onStartTrackingIntentHandled] meldet, dass die Anfrage erledigt oder hinfällig ist.
  */
 internal fun NavGraphBuilder.toursGraph(
     navController: NavController,
@@ -65,6 +68,8 @@ internal fun NavGraphBuilder.toursGraph(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     logbookViewModel: LogbookViewModel,
+    pendingStartTrackingTourId: Long?,
+    onStartTrackingIntentHandled: () -> Unit,
 ) = with(deps) {
     composable<ToursRoute> {
         var showStationPicker by rememberSaveable { mutableStateOf(false) }
@@ -221,6 +226,10 @@ internal fun NavGraphBuilder.toursGraph(
         val firstTrackPointLatLon by remember(tracks, tourId) {
             tracks.observeForTour(tourId).map { points -> points.minByOrNull { it.recordedAt }?.let { LatLon(it.latitude, it.longitude) } }
         }.collectAsStateWithLifecycle(initialValue = null)
+        // Eine beendete Tour ohne Track zeigt die Trackkarte nicht; die Anfrage wäre sonst dauerhaft offen.
+        LaunchedEffect(pendingStartTrackingTourId, detailTour) {
+            if (pendingStartTrackingTourId == tourId && detailTour?.endDate != null) onStartTrackingIntentHandled()
+        }
         TourDetailScreen(
             viewModel = viewModel {
                 TourDetailViewModel(
@@ -254,7 +263,16 @@ internal fun NavGraphBuilder.toursGraph(
                 if (tour.endDate != null && trackSummary.points == 0) {
                     null
                 } else {
-                    { TrackRecordingSection(tourId, tracks, trackSettings, hasEndDate = tour.endDate != null) }
+                    {
+                        TrackRecordingSection(
+                            tourId,
+                            tracks,
+                            trackSettings,
+                            hasEndDate = tour.endDate != null,
+                            startRequested = pendingStartTrackingTourId == tourId,
+                            onStartRequestHandled = onStartTrackingIntentHandled,
+                        )
+                    }
                 }
             },
             forceVisibleForTutorial = detailTour?.isDemo == true,

@@ -381,6 +381,10 @@ fun CamperLogNavHost(
     pendingDiaryTourId: Long? = null,
     /** [pendingDiaryTourId] wurde übernommen und soll nicht erneut ausgelöst werden. */
     onDiaryIntentHandled: () -> Unit = {},
+    /** Tour-id, für die nach dem Öffnen der Tourdetailseite die Trackaufzeichnung startet, aus dem Widget; `null` außerhalb dieses Starts. */
+    pendingStartTrackingTourId: Long? = null,
+    /** [pendingStartTrackingTourId] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    onStartTrackingIntentHandled: () -> Unit = {},
     /** Standorthardware für das Stationsformular und "Wo bin ich?"; in Tests ein Fake. */
     locationProvider: LocationProvider = AndroidLocationProvider(LocalContext.current),
     /** Wetterabfrage für die "Wetter"-Karte im Stationsformular; in Tests ein Fake. */
@@ -611,6 +615,16 @@ fun CamperLogNavHost(
         }
     }
 
+    // Widget-Knopf "Aufzeichnung starten": öffnet die Tourdetailseite; den Start selbst übernimmt dort der
+    // gemeinsame Startablauf der Trackkarte, der danach [onStartTrackingIntentHandled] meldet.
+    LaunchedEffect(pendingStartTrackingTourId) {
+        val tourId = pendingStartTrackingTourId
+        if (tourId != null) {
+            navController.navigateToToursTabRootAndAwait()
+            navController.navigate(DetailRoute(tourId))
+        }
+    }
+
     suspend fun openChecklist(target: ShortcutChecklist) {
         navController.navigateToToursTabRootAndAwait()
         if (target.tourId != null) {
@@ -662,7 +676,7 @@ fun CamperLogNavHost(
         resolvedDemoTourSession, diagnosticsLog, diagnosticsLogSettings, formDraftStore, introductionSettings, checklistShortcutSettings, tourCardSettings,
     )
     NavHost(navController, startDestination = ToursRoute) {
-        toursGraph(navController, deps, bottomBar, themeMode, onThemeModeChange, logbookViewModel)
+        toursGraph(navController, deps, bottomBar, themeMode, onThemeModeChange, logbookViewModel, pendingStartTrackingTourId, onStartTrackingIntentHandled)
         vehicleGraph(navController, deps, bottomBar)
         stationsGraph(navController, deps, bottomBar)
         toolsGraph(navController, deps, bottomBar, logbookViewModel)

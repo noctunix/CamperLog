@@ -118,9 +118,24 @@ internal fun TrackRecordingStatusRow(tourId: Long, settings: TrackRecordingSetti
  * zeigt dieser Abschnitt nichts. Fehlt die Standortberechtigung, wird sie beim Einschalten oder
  * Fortsetzen angefragt. Vor dem ersten Start erscheint einmalig der Hinweis zur Akkuoptimierung,
  * sofern CamperLog nicht schon ausgenommen ist.
+ *
+ * @param tourId die Tour dieser Detailseite
+ * @param tracks liefert die aufgezeichneten Punkte der Tour
+ * @param settings die gemeinsamen Einstellungen der Aufzeichnung
+ * @param hasEndDate ob die Tour beendet ist
+ * @param startRequested ob der Widget-Knopf die Aufzeichnung für diese Tour anfordert; sie startet dann wie
+ *   beim Einschalten des Schalters, aber nur für eine laufende Tour bei eingeschalteter Trackaufzeichnung
+ * @param onStartRequestHandled wird einmal aufgerufen, sobald die Anfrage ausgewertet ist
  */
 @Composable
-internal fun TrackRecordingSection(tourId: Long, tracks: TrackRepository, settings: TrackRecordingSettings, hasEndDate: Boolean) {
+internal fun TrackRecordingSection(
+    tourId: Long,
+    tracks: TrackRepository,
+    settings: TrackRecordingSettings,
+    hasEndDate: Boolean,
+    startRequested: Boolean,
+    onStartRequestHandled: () -> Unit,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -187,6 +202,12 @@ internal fun TrackRecordingSection(tourId: Long, tracks: TrackRepository, settin
     fun requestStart() {
         val result = startFlow.begin(tourId)
         if (result == TrackStartResult.PERMISSION_REQUIRED) permissionLauncher.launch(trackPermissions()) else onStarted(result)
+    }
+
+    LaunchedEffect(startRequested) {
+        if (!startRequested) return@LaunchedEffect
+        onStartRequestHandled()
+        if (!hasEndDate && (preferences.enabled || isTrackedHere)) requestStart()
     }
 
     Text(

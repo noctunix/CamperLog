@@ -11,6 +11,7 @@ import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_STOP
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_TOUR
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
 import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_START_TRACKING_TOUR_ID
 
 private fun viewIntent(context: Context) = Intent(context, MainActivity::class.java).apply { action = Intent.ACTION_VIEW }
 
@@ -32,6 +33,10 @@ internal fun newDiaryEntryIntent(context: Context, tourId: Long): Intent =
 
 /** Öffnet das Formular für eine neue Tour. */
 internal fun newTourIntent(context: Context): Intent = viewIntent(context).putExtra(EXTRA_OPEN_NEW_TOUR, true)
+
+/** Öffnet die Tourdetailseite von [tourId] und startet dort die Trackaufzeichnung; der Start selbst läuft in der App. */
+internal fun startTrackingIntent(context: Context, tourId: Long): Intent =
+    viewIntent(context).putExtra(EXTRA_START_TRACKING_TOUR_ID, tourId)
 
 /** Öffnet die Checkliste [checklistId]. */
 internal fun openChecklistIntent(context: Context, checklistId: Long): Intent =

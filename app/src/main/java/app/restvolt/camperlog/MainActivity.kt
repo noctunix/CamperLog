@@ -28,6 +28,7 @@ import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_CHECKLIST_ID
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_CHECKLIST_TEMPLATES
 import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_START_TRACKING_TOUR_ID
 import app.restvolt.camperlog.shortcuts.syncChecklistShortcut
 import app.restvolt.camperlog.shortcuts.syncRunningTourShortcut
 import app.restvolt.camperlog.tracking.TrackRecordingService
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private var pendingChecklistId by mutableStateOf<Long?>(null)
     private var pendingChecklistTemplates by mutableStateOf(false)
     private var pendingDiaryTourId by mutableStateOf<Long?>(null)
+    private var pendingStartTrackingTourId by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,6 +84,7 @@ class MainActivity : ComponentActivity() {
             pendingChecklistId = intent?.openChecklistIdExtra()
             pendingChecklistTemplates = intent?.hasExtra(EXTRA_OPEN_CHECKLIST_TEMPLATES) == true
             pendingDiaryTourId = intent?.newDiaryEntryTourIdExtra()
+            pendingStartTrackingTourId = intent?.startTrackingTourIdExtra()
         }
         setContent {
             val themeSettings = remember { ThemeSettings(this) }
@@ -134,6 +137,8 @@ class MainActivity : ComponentActivity() {
                     onChecklistTemplatesHandled = { pendingChecklistTemplates = false },
                     pendingDiaryTourId = pendingDiaryTourId,
                     onDiaryIntentHandled = { pendingDiaryTourId = null },
+                    pendingStartTrackingTourId = pendingStartTrackingTourId,
+                    onStartTrackingIntentHandled = { pendingStartTrackingTourId = null },
                     onThemeModeChange = { selected ->
                         themeSettings.mode = selected
                         themeMode = selected
@@ -169,6 +174,7 @@ class MainActivity : ComponentActivity() {
         pendingChecklistId = intent.openChecklistIdExtra()
         pendingChecklistTemplates = intent.hasExtra(EXTRA_OPEN_CHECKLIST_TEMPLATES)
         pendingDiaryTourId = intent.newDiaryEntryTourIdExtra()
+        pendingStartTrackingTourId = intent.startTrackingTourIdExtra()
     }
 }
 
@@ -180,6 +186,9 @@ private fun Intent.openTourIdExtra(): Long? = getLongExtra(EXTRA_OPEN_TOUR_ID, -
 
 /** Tour-id des Widget-Buttons "Tagebuch", oder `null` ohne diesen Extra. */
 private fun Intent.newDiaryEntryTourIdExtra(): Long? = getLongExtra(EXTRA_NEW_DIARY_ENTRY_TOUR_ID, -1L).takeIf { it > 0 }
+
+/** Tour-id des Widget-Knopfes "Aufzeichnung starten", oder `null` ohne diesen Extra. */
+private fun Intent.startTrackingTourIdExtra(): Long? = getLongExtra(EXTRA_START_TRACKING_TOUR_ID, -1L).takeIf { it > 0 }
 
 /** Vorlagen-id aus dem dynamischen Checklisten-Shortcut, oder `null` ohne diesen Extra. */
 private fun Intent.startChecklistTemplateIdExtra(): Long? = getLongExtra(EXTRA_START_CHECKLIST_TEMPLATE_ID, -1L).takeIf { it > 0 }

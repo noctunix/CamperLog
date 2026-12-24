@@ -12,6 +12,7 @@ import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_STOP
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_TOUR
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
 import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_START_TRACKING_TOUR_ID
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +72,14 @@ class WidgetIntentsTest {
 
         assertViewIntentWithOnlyExtra(intent, EXTRA_START_CHECKLIST_TEMPLATE_ID)
         assertEquals(4L, intent.getLongExtra(EXTRA_START_CHECKLIST_TEMPLATE_ID, -1L))
+    }
+
+    @Test
+    fun startTrackingCarriesOnlyTheTourIdAndNeverStartsAServiceItself() {
+        val intent = startTrackingIntent(context, 6)
+
+        assertViewIntentWithOnlyExtra(intent, EXTRA_START_TRACKING_TOUR_ID)
+        assertEquals(6L, intent.getLongExtra(EXTRA_START_TRACKING_TOUR_ID, -1L))
     }
 
     @Test
