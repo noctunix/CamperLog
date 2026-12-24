@@ -150,10 +150,24 @@ internal fun VehicleWithAxles.toDomain(): Vehicle =
     vehicle.toDomain().copy(axles = axles.sortedBy(VehicleAxleEntity::position).map(VehicleAxleEntity::toDomain).withMinimumAxles())
 
 internal fun Vehicle.toAxleEntities(): List<VehicleAxleEntity> = axles.mapIndexed { index, axle ->
-    VehicleAxleEntity(vehicleId = id, position = index, tireSize = axle.tireSize, dualTires = axle.dualTires, secondTireSize = axle.secondTireSize)
+    VehicleAxleEntity(
+        vehicleId = id,
+        position = index,
+        tireSize = axle.tireSize,
+        dualTires = axle.dualTires,
+        secondTireSize = axle.secondTireSize,
+        loadIndex = axle.loadIndex,
+        secondLoadIndex = axle.secondLoadIndex,
+    )
 }
 
-private fun VehicleAxleEntity.toDomain(): Axle = Axle(tireSize = tireSize, dualTires = dualTires, secondTireSize = secondTireSize)
+private fun VehicleAxleEntity.toDomain(): Axle = Axle(
+    tireSize = tireSize,
+    dualTires = dualTires,
+    secondTireSize = secondTireSize,
+    loadIndex = loadIndex,
+    secondLoadIndex = secondLoadIndex,
+)
 
 internal fun RepairEntity.toDomain(): Repair = Repair(
     id = id,

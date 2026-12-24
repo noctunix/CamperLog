@@ -47,7 +47,7 @@ import java.util.UUID
         LoadProfileTankLevelEntity::class,
         LoadTankSettingsEntity::class,
     ],
-    version = 36,
+    version = 37,
     exportSchema = true,
 )
 abstract class CamperLogDatabase : RoomDatabase() {
@@ -97,6 +97,7 @@ abstract class CamperLogDatabase : RoomDatabase() {
                     MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
                     MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
                     MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36,
+                    MIGRATION_36_37,
                 )
                 .build()
     }
@@ -1049,5 +1050,13 @@ internal val MIGRATION_35_36 = object : Migration(35, 36) {
         db.query("PRAGMA foreign_key_check").use { cursor ->
             check(cursor.count == 0) { "Fremdschlüsselverletzung nach Migration 35→36" }
         }
+    }
+}
+
+/** Version 37: Lastindex der Reifen je Achse in `vehicle_axles`, für die Prüfung gegen die Achslast. */
+internal val MIGRATION_36_37 = object : Migration(36, 37) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `vehicle_axles` ADD COLUMN `load_index` INTEGER")
+        db.execSQL("ALTER TABLE `vehicle_axles` ADD COLUMN `second_load_index` INTEGER")
     }
 }

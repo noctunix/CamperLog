@@ -106,6 +106,8 @@ data class VehicleAxleEntity(
     @ColumnInfo(name = "tire_size") val tireSize: String = "",
     @ColumnInfo(name = "dual_tires") val dualTires: Boolean = false,
     @ColumnInfo(name = "second_tire_size") val secondTireSize: String = "",
+    @ColumnInfo(name = "load_index") val loadIndex: Int? = null,
+    @ColumnInfo(name = "second_load_index") val secondLoadIndex: Int? = null,
 )
 
 /** Fahrzeug mit seinen Achsen in Reihenfolge. */
