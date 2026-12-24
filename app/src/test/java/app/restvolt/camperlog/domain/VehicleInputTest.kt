@@ -438,4 +438,36 @@ class VehicleInputTest {
 
         assertEquals(listOf(Axle(tireSize = "225/75 R16 C"), Axle()), vehicle.axles)
     }
+
+    @Test
+    fun loadIndexMustBeInTheTableRange() {
+        listOf("49", "151", "abc", "11,5", "-70").forEach { text ->
+            val input = valid.copy(axles = listOf(AxleInput(loadIndex = text), AxleInput()))
+            assertEquals(text, VehicleError.INVALID_LOAD_INDEX, input.validate(de, isNew = true)[VehicleField.LOAD_INDEX])
+        }
+        listOf("", "50", " 116 ", "150").forEach { text ->
+            val input = valid.copy(axles = listOf(AxleInput(loadIndex = text), AxleInput()))
+            assertTrue(text, input.validate(de, isNew = true).isEmpty())
+        }
+    }
+
+    @Test
+    fun secondLoadIndexIsOnlyCheckedAndKeptWithDualTires() {
+        val single = valid.copy(axles = listOf(AxleInput(loadIndex = "116", secondLoadIndex = "999"), AxleInput()))
+        assertTrue(single.validate(de, isNew = true).isEmpty())
+        assertNull(single.toVehicle(null, de).axles[0].secondLoadIndex)
+
+        val dual = valid.copy(axles = listOf(AxleInput(loadIndex = "116", dualTires = true, secondLoadIndex = "999"), AxleInput()))
+        assertEquals(VehicleError.INVALID_LOAD_INDEX, dual.validate(de, isNew = true)[VehicleField.LOAD_INDEX])
+    }
+
+    @Test
+    fun loadIndexRoundTripsThroughInput() {
+        val vehicle = valid.copy(
+            axles = listOf(AxleInput(loadIndex = "116"), AxleInput(loadIndex = "112", dualTires = true, secondLoadIndex = "110")),
+        ).toVehicle(null, de)
+
+        assertEquals(listOf(116 to null, 112 to 110), vehicle.axles.map { it.loadIndex to it.secondLoadIndex })
+        assertEquals(vehicle.axles, vehicle.toInput(de).toVehicle(vehicle, de).axles)
+    }
 }

@@ -30,6 +30,8 @@ data class AxleInput(
     val tireSize: String = "",
     val dualTires: Boolean = false,
     val secondTireSize: String = "",
+    val loadIndex: String = "",
+    val secondLoadIndex: String = "",
 )
 
 /**
@@ -130,6 +132,7 @@ enum class VehicleField {
     INSURER_CLAIMS_PHONE,
     POWER_KW,
     DISPLACEMENT_CC,
+    LOAD_INDEX,
     TIRE_PRESSURE_FRONT,
     TIRE_PRESSURE_REAR,
     FUEL_TANK,
@@ -156,6 +159,7 @@ enum class VehicleError {
     DATE_IN_FUTURE,
     SALE_BEFORE_PURCHASE,
     INVALID_PHONE,
+    INVALID_LOAD_INDEX,
 }
 
 /**
@@ -201,6 +205,9 @@ fun VehicleInput.validate(locale: Locale, isNew: Boolean, today: LocalDate = Loc
         phoneError(insurerClaimsPhone)?.let { put(VehicleField.INSURER_CLAIMS_PHONE, it) }
         intError(powerKw, MAX_POWER_KW)?.let { put(VehicleField.POWER_KW, it) }
         intError(displacementCc, MAX_DISPLACEMENT_CC)?.let { put(VehicleField.DISPLACEMENT_CC, it) }
+        if (axles.any { !isValidLoadIndexInput(it.loadIndex) || it.dualTires && !isValidLoadIndexInput(it.secondLoadIndex) }) {
+            put(VehicleField.LOAD_INDEX, VehicleError.INVALID_LOAD_INDEX)
+        }
         decimalError(tirePressureFrontBar, locale, 2, MAX_TIRE_PRESSURE_BAR)?.let { put(VehicleField.TIRE_PRESSURE_FRONT, it) }
         decimalError(tirePressureRearBar, locale, 2, MAX_TIRE_PRESSURE_BAR)?.let { put(VehicleField.TIRE_PRESSURE_REAR, it) }
         decimalError(fuelTankL, locale, 1, MAX_TANK_L)?.let { put(VehicleField.FUEL_TANK, it) }
@@ -357,9 +364,24 @@ fun Vehicle.toInput(locale: Locale): VehicleInput = VehicleInput(
 
 internal fun Money?.toInput(locale: Locale): String = this?.let { amountToInput(it.minor, it.currency, locale) }.orEmpty()
 
-internal fun AxleInput.toAxle(): Axle = Axle(tireSize = tireSize.trim(), dualTires = dualTires, secondTireSize = secondTireSize.trim())
+/** Ob [text] leer oder ein Lastindex innerhalb von [MIN_LOAD_INDEX]..[MAX_LOAD_INDEX] ist. */
+fun isValidLoadIndexInput(text: String): Boolean = text.isBlank() || text.trim().toIntOrNull()?.let(::loadIndexToKg) != null
 
-internal fun Axle.toInput(): AxleInput = AxleInput(tireSize = tireSize, dualTires = dualTires, secondTireSize = secondTireSize)
+internal fun AxleInput.toAxle(): Axle = Axle(
+    tireSize = tireSize.trim(),
+    dualTires = dualTires,
+    secondTireSize = secondTireSize.trim(),
+    loadIndex = loadIndex.trim().toIntOrNull(),
+    secondLoadIndex = if (dualTires) secondLoadIndex.trim().toIntOrNull() else null,
+)
+
+internal fun Axle.toInput(): AxleInput = AxleInput(
+    tireSize = tireSize,
+    dualTires = dualTires,
+    secondTireSize = secondTireSize,
+    loadIndex = loadIndex?.toString().orEmpty(),
+    secondLoadIndex = secondLoadIndex?.toString().orEmpty(),
+)
 
 internal fun parseMoney(text: String, currency: Currency, locale: Locale): Money? =
     if (text.isBlank()) null else parseAmount(text, currency, locale)?.let { Money(it, currency) }

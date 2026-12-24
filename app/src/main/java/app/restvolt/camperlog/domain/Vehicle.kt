@@ -35,12 +35,16 @@ const val MIN_AXLES = 2
 
 /**
  * Eine Achse eines Fahrzeugs mit ihrer Reifengröße. [dualTires] steht für Doppelbereifung (z. B.
- * bei Lkw- oder Explorer-Chassis); dann gilt [secondTireSize] für die inneren Zwillingsreifen.
+ * bei Lkw- oder Explorer-Chassis); dann gelten [secondTireSize] und [secondLoadIndex] für die
+ * inneren Zwillingsreifen. [loadIndex] ist der Lastindex (LI) der Reifen, bei Doppelbereifung der
+ * für Zwillingsmontage.
  */
 data class Axle(
     val tireSize: String = "",
     val dualTires: Boolean = false,
     val secondTireSize: String = "",
+    val loadIndex: Int? = null,
+    val secondLoadIndex: Int? = null,
 )
 
 /** Füllt mit leeren Achsen auf [MIN_AXLES] auf, falls [this] weniger enthält. */

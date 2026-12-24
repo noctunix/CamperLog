@@ -40,7 +40,7 @@ data class LoadLimitCheck(
     val ok: Boolean,
 )
 
-private fun checkLimit(valueKg: Double, limitKg: Int?): LoadLimitCheck? {
+internal fun checkLimit(valueKg: Double, limitKg: Int?): LoadLimitCheck? {
     if (limitKg == null) return null
     val reserveKg = limitKg - valueKg
     return LoadLimitCheck(
@@ -82,6 +82,8 @@ sealed interface LoadWarning {
  * @param totalCheck Prüfung von [totalKg] gegen [Vehicle.grossWeightKg], falls beide bekannt sind
  * @param frontAxleCheck Prüfung von [frontAxleKg] gegen [Vehicle.allowedFrontAxleKg], falls beide bekannt sind
  * @param rearAxleCheck Prüfung von [rearAxleKg] gegen [Vehicle.allowedRearAxleKg], falls beide bekannt sind
+ * @param frontTireCheck Prüfung von [frontAxleKg] gegen die Tragfähigkeit der Vorderachsreifen, falls beides bekannt ist
+ * @param rearTireCheck Prüfung von [rearAxleKg] gegen die Tragfähigkeit der Hinterachsreifen, falls beides bekannt ist
  * @param warnings Hinweise auf unvollständige oder widersprüchliche Daten
  */
 data class LoadForecast(
@@ -93,6 +95,8 @@ data class LoadForecast(
     val totalCheck: LoadLimitCheck?,
     val frontAxleCheck: LoadLimitCheck?,
     val rearAxleCheck: LoadLimitCheck?,
+    val frontTireCheck: LoadLimitCheck?,
+    val rearTireCheck: LoadLimitCheck?,
     val warnings: List<LoadWarning>,
 )
 
@@ -199,6 +203,8 @@ fun forecastLoad(vehicle: Vehicle, plan: LoadPlan, profileId: Long): LoadForecas
         totalCheck = totalKg?.let { checkLimit(it, vehicle.grossWeightKg) },
         frontAxleCheck = frontAxleKg?.let { checkLimit(it, vehicle.allowedFrontAxleKg) },
         rearAxleCheck = rearAxleKg?.let { checkLimit(it, vehicle.allowedRearAxleKg) },
+        frontTireCheck = vehicle.tireLoadCheck(0, frontAxleKg),
+        rearTireCheck = vehicle.tireLoadCheck(1, rearAxleKg),
         warnings = warnings,
     )
 }

@@ -20,6 +20,7 @@ class LoadCalculationTest {
         grossWeightKg: Int? = 4000,
         fuelTankDl: Int? = null,
         requiredEnergyTypes: Set<EnergyType> = emptySet(),
+        axles: List<Axle> = listOf(Axle(), Axle()),
     ) = Vehicle(
         id = 1,
         wheelbaseCm = wheelbaseCm,
@@ -31,6 +32,7 @@ class LoadCalculationTest {
         grossWeightKg = grossWeightKg,
         fuelTankDl = fuelTankDl,
         requiredEnergyTypes = requiredEnergyTypes,
+        axles = axles,
         createdAt = now,
         updatedAt = now,
     )
@@ -241,5 +243,59 @@ class LoadCalculationTest {
 
         val petrolAndDiesel = vehicle(requiredEnergyTypes = setOf(EnergyType.PETROL, EnergyType.DIESEL))
         assertEquals(DEFAULT_DIESEL_DENSITY_GRAMS_PER_LITRE, LoadTankKind.FUEL.defaultDensityGramsPerLitre(petrolAndDiesel))
+    }
+
+    @Test
+    fun forecastChecksAxleLoadsAgainstTyreCapacity() {
+        val vehicle = vehicle(axles = listOf(Axle(loadIndex = 100), Axle(loadIndex = 108)))
+        val plan = LoadPlan(vehicleId = 1, profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Reise")))
+
+        val forecast = forecastLoad(vehicle, plan, profileId = 1)
+
+        val front = checkNotNull(forecast.frontTireCheck)
+        assertEquals(1600, front.limitKg)
+        assertEquals(70.0, front.reserveKg, 0.001)
+        assertTrue(front.ok)
+        val rear = checkNotNull(forecast.rearTireCheck)
+        assertEquals(2000, rear.limitKg)
+        assertEquals(100.0, rear.reserveKg, 0.001)
+    }
+
+    @Test
+    fun forecastFlagsOverloadedTyres() {
+        val vehicle = vehicle(axles = listOf(Axle(loadIndex = 90), Axle(loadIndex = 108)))
+        val plan = LoadPlan(vehicleId = 1, profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Reise")))
+
+        val forecast = forecastLoad(vehicle, plan, profileId = 1)
+
+        assertEquals(false, checkNotNull(forecast.frontTireCheck).ok)
+    }
+
+    @Test
+    fun forecastHasNoTyreCheckWithoutLoadIndexOrAxleLoads() {
+        val plan = LoadPlan(vehicleId = 1, profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Reise")))
+
+        val withoutIndex = forecastLoad(vehicle(), plan, profileId = 1)
+        assertNull(withoutIndex.frontTireCheck)
+        assertNull(withoutIndex.rearTireCheck)
+
+        val withoutAxleLoads = forecastLoad(
+            vehicle(measuredFrontAxleKg = null, axles = listOf(Axle(loadIndex = 100), Axle(loadIndex = 108))),
+            plan,
+            profileId = 1,
+        )
+        assertNull(withoutAxleLoads.frontTireCheck)
+        assertNull(withoutAxleLoads.rearTireCheck)
+    }
+
+    @Test
+    fun forecastHasNoTyreCheckWithThreeAxles() {
+        val vehicle = vehicle(axles = List(3) { Axle(loadIndex = 116) })
+        val plan = LoadPlan(vehicleId = 1, profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Reise")))
+
+        val forecast = forecastLoad(vehicle, plan, profileId = 1)
+
+        assertNull(forecast.frontTireCheck)
+        assertNull(forecast.rearTireCheck)
     }
 }
