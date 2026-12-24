@@ -46,6 +46,7 @@ import app.restvolt.camperlog.domain.guide.DemoTourSession
 import app.restvolt.camperlog.tracking.TrackRecordingService
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.stations.StationsWhatsNewSettings
+import app.restvolt.camperlog.ui.tours.TourCardSettings
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 
@@ -102,6 +103,9 @@ class CamperLogApp : Application() {
 
     /** Zuletzt gestartete und feste Vorlage des Checklisten-Shortcuts. */
     val checklistShortcutSettings: ChecklistShortcutSettings by lazy { ChecklistShortcutSettings(this) }
+
+    /** Gewählte Felder der Kennzahlenzeile auf den Tourkarten. */
+    val tourCardSettings: TourCardSettings by lazy { TourCardSettings(this) }
 
     /** Beladungspläne der Fahrzeuge. */
     val loadPlans: LoadPlanRepository by lazy { RoomLoadPlanRepository(database) }

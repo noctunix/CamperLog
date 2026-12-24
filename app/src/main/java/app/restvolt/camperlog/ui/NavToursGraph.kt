@@ -81,6 +81,8 @@ internal fun NavGraphBuilder.toursGraph(
                     checklistTemplates,
                     checklists,
                     checklistShortcutSettings,
+                    tourCardSettings,
+                    countryLookup,
                     onTourFinished = { tourId -> app.restvolt.camperlog.tracking.TrackRecordingService.stopIfTracking(context, tourId) },
                     onTourDeleted = { tourId -> app.restvolt.camperlog.tracking.TrackRecordingService.stopIfTracking(context, tourId) },
                 )
@@ -145,7 +147,7 @@ internal fun NavGraphBuilder.toursGraph(
     composable<EditRoute> { entry ->
         val tourId = entry.toRoute<EditRoute>().tourId
         val resources = LocalResources.current
-        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists, checklistShortcutSettings)
+        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists, checklistShortcutSettings, tourCardSettings, countryLookup)
         val guideState by guideController.state.collectAsStateWithLifecycle()
         val isCreateFirstTourGuide = guideState.tour?.id == CREATE_FIRST_TOUR_ID
         val editTourViewModel = viewModel {
@@ -203,7 +205,7 @@ internal fun NavGraphBuilder.toursGraph(
     }
     composable<DetailRoute> { entry ->
         val tourId = entry.toRoute<DetailRoute>().tourId
-        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists, checklistShortcutSettings)
+        val toursViewModel = navController.toursViewModel(entry, repository, vehicles, stations, tracks, checklistTemplates, checklists, checklistShortcutSettings, tourCardSettings, countryLookup)
         val weatherMapEnabled by weatherSettings.values.collectAsStateWithLifecycle()
         val context = LocalContext.current
         val resources = LocalResources.current

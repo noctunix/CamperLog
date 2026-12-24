@@ -115,6 +115,8 @@
         <item quantity="other">%1$d stops</item>
     </plurals>
     <string name="tours_no_match">No tours match your search and filters.</string>
+    <string name="tours_card_total_cost">%1$s total</string>
+    <string name="tours_card_cost_per_night">%1$s per night</string>
     <string name="tours_deleted">“%1$s” deleted</string>
     <string name="tours_undo">Undo</string>
     <string name="tours_saved">Tour saved</string>

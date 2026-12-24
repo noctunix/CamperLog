@@ -97,6 +97,7 @@ import app.restvolt.camperlog.ui.about.KeepAndroidOpenSettings
 import app.restvolt.camperlog.ui.attachments.AndroidAttachmentPickers
 import app.restvolt.camperlog.ui.attachments.AttachmentPickers
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
+import app.restvolt.camperlog.ui.tours.TourCardSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistTemplatesViewModel
 import app.restvolt.camperlog.ui.checklists.openOrStartShortcutChecklist
 import app.restvolt.camperlog.ui.checklists.VehicleChecklistsViewModel
@@ -310,6 +311,7 @@ internal class NavDependencies(
     val formDraftStore: FormDraftStore,
     val introductionSettings: IntroductionSettings,
     val checklistShortcutSettings: ChecklistShortcutSettings,
+    val tourCardSettings: TourCardSettings,
 )
 
 /** Navigationsgraph der App mit Start auf der Tourenliste. */
@@ -390,6 +392,8 @@ fun CamperLogNavHost(
     formDraftStore: FormDraftStore = (LocalContext.current.applicationContext as CamperLogApp).formDraftStore,
     /** Zuletzt gestartete und feste Vorlage des Checklisten-Shortcuts; dieselbe Instanz wie in der Shortcut-Synchronisierung. */
     checklistShortcutSettings: ChecklistShortcutSettings = (LocalContext.current.applicationContext as CamperLogApp).checklistShortcutSettings,
+    /** Gewählte Felder der Kennzahlenzeile auf den Tourkarten; dieselbe Instanz in Tourenliste und Einstellungen. */
+    tourCardSettings: TourCardSettings = (LocalContext.current.applicationContext as CamperLogApp).tourCardSettings,
     /**
      * Simulierte Demo-Tour des Tutorials; `null` baut sie unten aus [repository]/[stations]/[tracks]/
      * [vehicles] auf, damit Tests ohne eigenes Argument automatisch dieselben Fakes treffen, die sie
@@ -596,7 +600,7 @@ fun CamperLogNavHost(
         attachments, attachmentFileStore, backupImporter, locationProvider, weatherProvider, placeSearchProvider, tileLoader,
         countryLookup, attachmentPickers, tracks, reminderSettings, locationSettings, trackSettings, weatherSettings,
         notificationSettings, backupSettings, backupFolderWriter, homeLocationSettings, homeLocations, loadPlans, paymentMethods, guideController, guideProgressStore,
-        resolvedDemoTourSession, diagnosticsLog, diagnosticsLogSettings, formDraftStore, introductionSettings, checklistShortcutSettings,
+        resolvedDemoTourSession, diagnosticsLog, diagnosticsLogSettings, formDraftStore, introductionSettings, checklistShortcutSettings, tourCardSettings,
     )
     NavHost(navController, startDestination = ToursRoute) {
         toursGraph(navController, deps, bottomBar, themeMode, onThemeModeChange, logbookViewModel)
@@ -750,6 +754,8 @@ internal fun NavController.toursViewModel(
     checklistTemplates: ChecklistTemplateRepository,
     checklists: ChecklistRepository,
     checklistShortcutSettings: ChecklistShortcutSettings,
+    tourCardSettings: TourCardSettings,
+    countryLookup: CountryLookupRepository,
 ): ToursViewModel {
     val toursEntry = remember(entry) { getBackStackEntry<ToursRoute>() }
     val context = LocalContext.current
@@ -763,6 +769,8 @@ internal fun NavController.toursViewModel(
             checklistTemplates,
             checklists,
             checklistShortcutSettings,
+            tourCardSettings,
+            countryLookup,
             onTourFinished = { tourId -> TrackRecordingService.stopIfTracking(context, tourId) },
             onTourDeleted = { tourId -> TrackRecordingService.stopIfTracking(context, tourId) },
         )

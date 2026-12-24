@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.ui.tours
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,8 +58,11 @@ import app.restvolt.camperlog.domain.ChecklistTemplate
 import app.restvolt.camperlog.domain.LogType
 import app.restvolt.camperlog.domain.Tour
 import app.restvolt.camperlog.domain.Vehicle
+import app.restvolt.camperlog.domain.countryDisplayName
 import app.restvolt.camperlog.domain.displayTitle
+import app.restvolt.camperlog.domain.formatAmounts
 import app.restvolt.camperlog.domain.formatDate
+import app.restvolt.camperlog.domain.perNight
 import app.restvolt.camperlog.domain.period
 import app.restvolt.camperlog.domain.travelDaysBetween
 import app.restvolt.camperlog.ui.EmptyHint
@@ -75,6 +78,7 @@ import app.restvolt.camperlog.ui.logbook.LogbookMessage
 import app.restvolt.camperlog.ui.logbook.LogbookViewModel
 import app.restvolt.camperlog.ui.vehicleDisplayName
 import java.time.LocalDate
+import java.util.Locale
 
 /** Startseite: Tourenliste mit Suche, Jahresfilter und Einstieg in Eingabe, Übersicht und Datenverwaltung. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,6 +189,8 @@ fun ToursScreen(
                         tour = tour,
                         vehicleName = vehicleName,
                         stationCount = state.stationCounts[tour.id] ?: 0,
+                        metrics = state.cardMetrics,
+                        stats = state.cardStats[tour.id] ?: TourCardStats(),
                         finishing = finishingTourId == tour.id,
                         onClick = { onOpenTour(tour.id) },
                         onFinish = { finishTourId = tour.id },
@@ -362,33 +368,53 @@ private fun YearFilter(years: List<Int>, selected: Int?, onSelect: (Int?) -> Uni
 }
 
 /**
- * Anzeigbares Feld der Kennzahlenzeile einer Tourkarte. Eine künftige Einstellung
- * ("Tours overview configurability") filtert nur noch [DEFAULT_TOUR_CARD_METRICS], ohne die
- * Darstellung in [tourCardMetricsLine] anzufassen.
+ * Baut die Kennzahlenzeile einer Tourkarte aus [metrics]; Felder ohne Wert (z. B. 0 Stationen) fallen weg.
+ *
+ * @param resources Quelle der Texte
+ * @param locale Gerätesprache für Beträge und Ländernamen
+ * @param metrics gewählte Felder in Anzeigereihenfolge
+ * @param tour die Tour der Karte
+ * @param vehicleName Fahrzeugname, nur in der Ansicht aller Fahrzeuge
+ * @param stationCount Anzahl der Stationen der Tour
+ * @param travelDays Reisetage, bei laufenden Touren live berechnet
+ * @param stats aus den Stationen abgeleitete Zusatzkennzahlen
+ * @return die Felder mit Wert, getrennt durch " · "; leer, wenn keines einen Wert hat
  */
-private enum class TourCardMetric { TRAVEL_DAYS, STATIONS, VEHICLE, TOUR_TYPE }
-
-/** Standard-Reihenfolge der Kennzahlenzeile; die Tourart fehlt bewusst, sie ergibt sich meist schon aus dem Datum. */
-private val DEFAULT_TOUR_CARD_METRICS = listOf(TourCardMetric.TRAVEL_DAYS, TourCardMetric.STATIONS, TourCardMetric.VEHICLE)
-
-/** Baut die Kennzahlenzeile einer Tourkarte aus [DEFAULT_TOUR_CARD_METRICS]; Felder ohne Wert (z. B. 0 Stationen) fallen weg. */
-@Composable
-private fun tourCardMetricsLine(tour: Tour, vehicleName: String?, stationCount: Int, travelDays: Int): String =
-    DEFAULT_TOUR_CARD_METRICS.mapNotNull { metric ->
-        when (metric) {
-            TourCardMetric.TRAVEL_DAYS -> pluralStringResource(R.plurals.share_travel_days, travelDays, travelDays)
-            TourCardMetric.STATIONS -> stationCount.takeIf { it > 0 }
-                ?.let { pluralStringResource(R.plurals.tours_row_station_count, it, it) }
-            TourCardMetric.VEHICLE -> vehicleName
-            TourCardMetric.TOUR_TYPE -> stringResource(tour.tourType.labelRes)
-        }
-    }.joinToString(" · ")
+internal fun tourCardMetricsLine(
+    resources: Resources,
+    locale: Locale,
+    metrics: List<TourCardMetric>,
+    tour: Tour,
+    vehicleName: String?,
+    stationCount: Int,
+    travelDays: Int,
+    stats: TourCardStats,
+): String = metrics.mapNotNull { metric ->
+    when (metric) {
+        TourCardMetric.TRAVEL_DAYS -> resources.getQuantityString(R.plurals.share_travel_days, travelDays, travelDays)
+        TourCardMetric.STATIONS -> stationCount.takeIf { it > 0 }
+            ?.let { resources.getQuantityString(R.plurals.tours_row_station_count, it, it) }
+        TourCardMetric.VEHICLE -> vehicleName
+        TourCardMetric.NIGHTS -> stats.nights.takeIf { it > 0 }
+            ?.let { resources.getQuantityString(R.plurals.share_overnight_stays, it, it) }
+        TourCardMetric.DISTANCE -> tour.distanceKm.takeIf { it > 0 }?.let { resources.getString(R.string.distance_km, it) }
+        TourCardMetric.TOTAL_COST -> stats.costs.takeIf { it.isNotEmpty() }
+            ?.let { resources.getString(R.string.tours_card_total_cost, formatAmounts(it, locale)) }
+        TourCardMetric.COST_PER_NIGHT -> perNight(stats.costs, stats.nights)
+            ?.let { resources.getString(R.string.tours_card_cost_per_night, formatAmounts(listOf(it), locale)) }
+        TourCardMetric.COUNTRIES -> stats.countries.takeIf { it.isNotEmpty() }
+            ?.map { countryDisplayName(it, locale) }?.sorted()?.joinToString(", ")
+        TourCardMetric.TOUR_TYPE -> resources.getString(tour.tourType.labelRes)
+    }
+}.joinToString(" · ")
 
 @Composable
 private fun TourCard(
     tour: Tour,
     vehicleName: String?,
     stationCount: Int,
+    metrics: List<TourCardMetric>,
+    stats: TourCardStats,
     finishing: Boolean,
     onClick: () -> Unit,
     onFinish: () -> Unit,
@@ -449,13 +475,18 @@ private fun TourCard(
             } else {
                 tour.travelDays
             }
-            Text(
-                tourCardMetricsLine(tour, vehicleName, stationCount, travelDays),
-                style = MaterialTheme.typography.bodyMedium,
-                color = metaColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val resources = LocalResources.current
+            val locale = currentLocale()
+            val metricsLine = tourCardMetricsLine(resources, locale, metrics, tour, vehicleName, stationCount, travelDays, stats)
+            if (metricsLine.isNotEmpty()) {
+                Text(
+                    metricsLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = metaColor,
+                    maxLines = if (metrics.size >= MAX_TOUR_CARD_METRICS) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (running) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onFinish, enabled = !finishing) {

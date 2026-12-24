@@ -8,7 +8,9 @@ import app.restvolt.camperlog.R
 import app.restvolt.camperlog.domain.ChecklistRepository
 import app.restvolt.camperlog.domain.ChecklistTemplate
 import app.restvolt.camperlog.domain.ChecklistTemplateRepository
+import app.restvolt.camperlog.domain.CountryLookupRepository
 import app.restvolt.camperlog.domain.LogEntry
+import app.restvolt.camperlog.domain.Money
 import app.restvolt.camperlog.domain.Station
 import app.restvolt.camperlog.domain.StationRepository
 import app.restvolt.camperlog.domain.TrackRepository
@@ -16,10 +18,16 @@ import app.restvolt.camperlog.domain.Tour
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.domain.autoDetectedCountries
 import app.restvolt.camperlog.domain.completeTour
+import app.restvolt.camperlog.domain.overnightCount
+import app.restvolt.camperlog.domain.totalCosts
+import app.restvolt.camperlog.domain.tourCountries
 import app.restvolt.camperlog.ui.VehicleScopeSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.checklists.startChecklistFromTemplate
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,8 +35,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 /** Zustand der Tourenliste. [tours] ist bereits nach Fahrzeug, Suche und Jahr gefiltert. */
 data class ToursUiState(
@@ -49,6 +60,20 @@ data class ToursUiState(
     val pinnedTemplates: List<ChecklistTemplate> = emptyList(),
     /** id der laufenden Tour des aktuellen Fahrzeugs, falls vorhanden; Ziel einer über [pinnedTemplates] gestarteten Checkliste. */
     val currentVehicleRunningTourId: Long? = null,
+    /** Vom Nutzer gewählte Felder der Kennzahlenzeile in Anzeigereihenfolge. */
+    val cardMetrics: List<TourCardMetric> = DEFAULT_TOUR_CARD_METRICS,
+    /** Zusatzkennzahlen je Tour für die Kartenzeile; fehlende Einträge heißen leer. */
+    val cardStats: Map<Long, TourCardStats> = emptyMap(),
+)
+
+/**
+ * Aus den Stationen einer Tour abgeleitete Kennzahlen der Kartenzeile: [nights] und [costs] wie auf der
+ * Detailseite, [countries] nur, solange das Feld eingeschaltet ist und die Erkennung durch ist (ohne Track).
+ */
+data class TourCardStats(
+    val nights: Int = 0,
+    val costs: List<Money> = emptyList(),
+    val countries: Set<String> = emptySet(),
 )
 
 /** Zwischenergebnis der Fahrzeugfilterung, bevor Suche und Jahr angewendet werden. */
@@ -58,8 +83,20 @@ private data class VehicleFilter(
     val currentVehicleId: Long,
     val allVehicles: Boolean,
     val stationCounts: Map<Long, Int>,
+    val stationsByTour: Map<Long, List<Station>>,
+    val cardStats: Map<Long, TourCardStats>,
     val currentVehicleRunningTourId: Long?,
 )
+
+/** [VehicleFilter] samt gewählten Feldern und den bisher bekannten [countries] je Tour. */
+private data class CardInput(
+    val filter: VehicleFilter,
+    val metrics: List<TourCardMetric>,
+    val countries: Map<Long, Set<String>>,
+)
+
+/** Automatisch erkannte Länder einer Tour, gültig für genau diese [stations]. */
+private data class DetectedCountries(val stations: List<Station>, val countries: Set<String>)
 
 /** Rückmeldungen, die die Tourenliste als Snackbar anzeigt. */
 sealed interface ToursMessage {
@@ -87,7 +124,10 @@ class ToursViewModel(
     private val checklistTemplates: ChecklistTemplateRepository,
     private val checklists: ChecklistRepository,
     private val checklistShortcutSettings: ChecklistShortcutSettings,
+    private val tourCardSettings: TourCardSettings,
+    private val countryLookup: CountryLookupRepository,
     private val today: () -> LocalDate = LocalDate::now,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val onTourFinished: (Long) -> Unit = {},
     private val onTourDeleted: (Long) -> Unit = {},
 ) : ViewModel() {
@@ -95,23 +135,49 @@ class ToursViewModel(
     private val query = MutableStateFlow("")
     private val selectedYear = MutableStateFlow<Int?>(null)
     private val showAllVehicles = MutableStateFlow(filterSettings.allVehicles)
+    private val detectedCountries = ConcurrentHashMap<Long, DetectedCountries>()
+
+    private val vehicleFilter = combine(
+        repository.observeTours(),
+        vehicles.observeVehicles(),
+        vehicles.observeCurrentVehicle(),
+        showAllVehicles,
+        stations.observeForVehicle(null),
+    ) { tours, vehicleList, current, allVehicles, allStations ->
+        val byTour = allStations.mapNotNull { station -> station.tourId?.let { it to station } }.groupBy({ it.first }, { it.second })
+        val stats = tours.associate { tour ->
+            val tourStations = byTour[tour.id].orEmpty()
+            val nights = if (tour.endDate == null) tourStations.overnightCount() else tour.overnightStays
+            tour.id to TourCardStats(nights = nights, costs = tour.totalCosts(tourStations))
+        }
+        val runningTourId = tours.firstOrNull { it.vehicleId == current.id && it.endDate == null }?.id
+        VehicleFilter(tours, vehicleList, current.id, allVehicles, byTour.mapValues { it.value.size }, byTour, stats, runningTourId)
+    }
+
+    /**
+     * Ergänzt [vehicleFilter] um die Länder je Tour, nur bei eingeschaltetem Feld: zuerst sofort aus dem
+     * Zwischenspeicher, dann – falls Touren fehlen – nach der Erkennung abseits des Hauptthreads.
+     */
+    private val cardInput = combine(vehicleFilter, tourCardSettings.values) { filter, metrics -> filter to metrics }
+        .transformLatest { (filter, metrics) ->
+            if (TourCardMetric.COUNTRIES !in metrics) {
+                emit(CardInput(filter, metrics, emptyMap()))
+                return@transformLatest
+            }
+            val cached = cachedCountries(filter)
+            emit(CardInput(filter, metrics, cached))
+            if (cached.size < filter.tours.size) {
+                emit(CardInput(filter, metrics, withContext(computeDispatcher) { detectCountries(filter) }))
+            }
+        }
 
     val uiState: StateFlow<ToursUiState> = combine(
-        combine(
-            repository.observeTours(),
-            vehicles.observeVehicles(),
-            vehicles.observeCurrentVehicle(),
-            showAllVehicles,
-            stations.observeForVehicle(null),
-        ) { tours, vehicleList, current, allVehicles, allStations ->
-            val counts = allStations.mapNotNull(Station::tourId).groupingBy { it }.eachCount()
-            val runningTourId = tours.firstOrNull { it.vehicleId == current.id && it.endDate == null }?.id
-            VehicleFilter(tours, vehicleList, current.id, allVehicles, counts, runningTourId)
-        },
+        cardInput,
         query,
         selectedYear,
         checklistTemplates.observeAll(),
-    ) { filter, query, year, templates ->
+    ) { input, query, year, templates ->
+        val filter = input.filter
         // Die Demo-Tour des Tutorials bleibt immer sichtbar, unabhängig vom Fahrzeugfilter: sie hat
         // ihr eigenes Demo-Fahrzeug (siehe DemoTourSession), nie das aktuelle echte Fahrzeug.
         val visible = filter.tours.filter { filter.allVehicles || it.vehicleId == filter.currentVehicleId || it.isDemo }
@@ -132,10 +198,25 @@ class ToursViewModel(
             currentVehicleId = filter.currentVehicleId,
             showAllVehicles = filter.allVehicles,
             stationCounts = filter.stationCounts,
+            cardMetrics = input.metrics,
+            cardStats = filter.cardStats.mapValues { (tourId, stats) -> stats.copy(countries = input.countries[tourId].orEmpty()) },
             pinnedTemplates = templates.filter(ChecklistTemplate::pinned),
             currentVehicleRunningTourId = filter.currentVehicleRunningTourId,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ToursUiState())
+
+    private fun cachedCountries(filter: VehicleFilter): Map<Long, Set<String>> = filter.tours.mapNotNull { tour ->
+        val stationList = filter.stationsByTour[tour.id].orEmpty()
+        val detected = detectedCountries[tour.id]?.takeIf { it.stations == stationList } ?: return@mapNotNull null
+        tour.id to tourCountries(detected.countries, tour.manualCountriesAdded, tour.manualCountriesRemoved)
+    }.toMap()
+
+    private suspend fun detectCountries(filter: VehicleFilter): Map<Long, Set<String>> = filter.tours.associate { tour ->
+        val stationList = filter.stationsByTour[tour.id].orEmpty()
+        val detected = detectedCountries[tour.id]?.takeIf { it.stations == stationList }
+            ?: DetectedCountries(stationList, autoDetectedCountries(stationList, countryLookup)).also { detectedCountries[tour.id] = it }
+        tour.id to tourCountries(detected.countries, tour.manualCountriesAdded, tour.manualCountriesRemoved)
+    }
 
     private val _startedChecklistId = MutableStateFlow<Long?>(null)
 
