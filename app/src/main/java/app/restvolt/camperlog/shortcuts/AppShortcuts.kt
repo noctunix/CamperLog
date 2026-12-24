@@ -38,6 +38,12 @@ const val EXTRA_NEW_DIARY_ENTRY_TOUR_ID = "app.restvolt.camperlog.EXTRA_NEW_DIAR
 /** Intent-Extra mit der Vorlagen-id (Long), die der dynamische Checklisten-Shortcut als Checkliste startet. */
 const val EXTRA_START_CHECKLIST_TEMPLATE_ID = "app.restvolt.camperlog.EXTRA_START_CHECKLIST_TEMPLATE_ID"
 
+/** Intent-Extra mit der Checklisten-id (Long), die beim Start geöffnet werden soll (Widget). */
+const val EXTRA_OPEN_CHECKLIST_ID = "app.restvolt.camperlog.EXTRA_OPEN_CHECKLIST_ID"
+
+/** Intent-Extra, das beim Start die Checklisten-Vorlagen öffnet (Widget). */
+const val EXTRA_OPEN_CHECKLIST_TEMPLATES = "app.restvolt.camperlog.EXTRA_OPEN_CHECKLIST_TEMPLATES"
+
 private const val SHORTCUT_ID_RUNNING_TOUR = "running_tour"
 private const val SHORTCUT_ID_CHECKLIST = "start_checklist"
 

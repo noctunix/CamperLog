@@ -99,6 +99,7 @@ import app.restvolt.camperlog.ui.attachments.AttachmentPickers
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.tours.TourCardSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistTemplatesViewModel
+import app.restvolt.camperlog.ui.checklists.ShortcutChecklist
 import app.restvolt.camperlog.ui.checklists.openOrStartShortcutChecklist
 import app.restvolt.camperlog.ui.checklists.VehicleChecklistsViewModel
 import app.restvolt.camperlog.ui.settings.HomeLocationSettings
@@ -368,6 +369,14 @@ fun CamperLogNavHost(
     pendingChecklistTemplateId: Long? = null,
     /** [pendingChecklistTemplateId] wurde übernommen und soll nicht erneut ausgelöst werden. */
     onChecklistShortcutHandled: () -> Unit = {},
+    /** Checklisten-id aus dem Checklisten-Widget; `null` außerhalb dieses Starts. */
+    pendingChecklistId: Long? = null,
+    /** [pendingChecklistId] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    onChecklistIdHandled: () -> Unit = {},
+    /** Direkt die Checklisten-Vorlagen sollen geöffnet werden, aus dem Checklisten-Widget. */
+    pendingChecklistTemplates: Boolean = false,
+    /** [pendingChecklistTemplates] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    onChecklistTemplatesHandled: () -> Unit = {},
     /** Tour-id, für die direkt ein neuer Tagebucheintrag angelegt wird, aus dem Widget; `null` außerhalb dieses Starts. */
     pendingDiaryTourId: Long? = null,
     /** [pendingDiaryTourId] wurde übernommen und soll nicht erneut ausgelöst werden. */
@@ -602,6 +611,17 @@ fun CamperLogNavHost(
         }
     }
 
+    suspend fun openChecklist(target: ShortcutChecklist) {
+        navController.navigateToToursTabRootAndAwait()
+        if (target.tourId != null) {
+            navController.navigate(DetailRoute(target.tourId))
+            navController.navigate(ChecklistRoute(checklistId = target.checklistId, tourId = target.tourId))
+        } else {
+            navController.navigate(VehicleChecklistsRoute(target.vehicleId))
+            navController.navigate(ChecklistRoute(checklistId = target.checklistId, vehicleId = target.vehicleId))
+        }
+    }
+
     // Dynamischer Launcher-Shortcut "Checkliste": öffnet die begonnene oder neu gestartete Checkliste.
     LaunchedEffect(pendingChecklistTemplateId) {
         val templateId = pendingChecklistTemplateId
@@ -611,17 +631,26 @@ fun CamperLogNavHost(
             } catch (_: SQLException) {
                 null
             }
-            if (target != null) {
-                navController.navigateToToursTabRootAndAwait()
-                if (target.tourId != null) {
-                    navController.navigate(DetailRoute(target.tourId))
-                    navController.navigate(ChecklistRoute(checklistId = target.checklistId, tourId = target.tourId))
-                } else {
-                    navController.navigate(VehicleChecklistsRoute(target.vehicleId))
-                    navController.navigate(ChecklistRoute(checklistId = target.checklistId, vehicleId = target.vehicleId))
-                }
-            }
+            if (target != null) openChecklist(target)
             onChecklistShortcutHandled()
+        }
+    }
+
+    // Widget "Checkliste": öffnet genau diese Checkliste, auch wenn sie schon erledigt ist.
+    LaunchedEffect(pendingChecklistId) {
+        val checklistId = pendingChecklistId
+        if (checklistId != null) {
+            checklists.observeChecklist(checklistId).first()?.let { openChecklist(ShortcutChecklist(it.id, it.vehicleId, it.tourId)) }
+            onChecklistIdHandled()
+        }
+    }
+
+    // Widget "Checkliste" ohne Vorlage: öffnet die Vorlagenverwaltung.
+    LaunchedEffect(pendingChecklistTemplates) {
+        if (pendingChecklistTemplates) {
+            navController.navigateToTab(VehicleRoute)
+            navController.navigate(ChecklistTemplatesRoute)
+            onChecklistTemplatesHandled()
         }
     }
 

@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.Intent
 import app.restvolt.camperlog.MainActivity
 import app.restvolt.camperlog.shortcuts.EXTRA_NEW_DIARY_ENTRY_TOUR_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_CHECKLIST_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_CHECKLIST_TEMPLATES
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_LOGBOOK
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_STOP
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_TOUR
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
 
 private fun viewIntent(context: Context) = Intent(context, MainActivity::class.java).apply { action = Intent.ACTION_VIEW }
 
@@ -26,3 +29,14 @@ internal fun newDiaryEntryIntent(context: Context, tourId: Long): Intent =
 
 /** Öffnet das Formular für eine neue Tour. */
 internal fun newTourIntent(context: Context): Intent = viewIntent(context).putExtra(EXTRA_OPEN_NEW_TOUR, true)
+
+/** Öffnet die Checkliste [checklistId]. */
+internal fun openChecklistIntent(context: Context, checklistId: Long): Intent =
+    viewIntent(context).putExtra(EXTRA_OPEN_CHECKLIST_ID, checklistId)
+
+/** Öffnet die Checkliste zur Vorlage [templateId], oder startet sie, wenn noch keine begonnen ist. */
+internal fun startChecklistIntent(context: Context, templateId: Long): Intent =
+    viewIntent(context).putExtra(EXTRA_START_CHECKLIST_TEMPLATE_ID, templateId)
+
+/** Öffnet die Checklisten-Vorlagen. */
+internal fun openChecklistTemplatesIntent(context: Context): Intent = viewIntent(context).putExtra(EXTRA_OPEN_CHECKLIST_TEMPLATES, true)

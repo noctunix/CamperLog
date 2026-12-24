@@ -5,10 +5,13 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.MainActivity
 import app.restvolt.camperlog.shortcuts.EXTRA_NEW_DIARY_ENTRY_TOUR_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_CHECKLIST_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_CHECKLIST_TEMPLATES
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_LOGBOOK
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_STOP
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_TOUR
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,5 +55,26 @@ class WidgetIntentsTest {
     fun newStopAndNewTourCarryOnlyTheirFlag() {
         assertViewIntentWithOnlyExtra(newStopIntent(context), EXTRA_OPEN_NEW_STOP)
         assertViewIntentWithOnlyExtra(newTourIntent(context), EXTRA_OPEN_NEW_TOUR)
+    }
+
+    @Test
+    fun openChecklistCarriesOnlyTheChecklistId() {
+        val intent = openChecklistIntent(context, 12)
+
+        assertViewIntentWithOnlyExtra(intent, EXTRA_OPEN_CHECKLIST_ID)
+        assertEquals(12L, intent.getLongExtra(EXTRA_OPEN_CHECKLIST_ID, -1L))
+    }
+
+    @Test
+    fun startChecklistCarriesTheTemplateIdOfTheShortcut() {
+        val intent = startChecklistIntent(context, 4)
+
+        assertViewIntentWithOnlyExtra(intent, EXTRA_START_CHECKLIST_TEMPLATE_ID)
+        assertEquals(4L, intent.getLongExtra(EXTRA_START_CHECKLIST_TEMPLATE_ID, -1L))
+    }
+
+    @Test
+    fun openChecklistTemplatesCarriesOnlyItsFlag() {
+        assertViewIntentWithOnlyExtra(openChecklistTemplatesIntent(context), EXTRA_OPEN_CHECKLIST_TEMPLATES)
     }
 }
