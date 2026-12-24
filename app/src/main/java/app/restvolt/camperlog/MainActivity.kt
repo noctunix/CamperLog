@@ -23,6 +23,8 @@ import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_BREAKDOWN
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_STOP
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_NEW_TOUR
 import app.restvolt.camperlog.shortcuts.EXTRA_OPEN_TOUR_ID
+import app.restvolt.camperlog.shortcuts.EXTRA_START_CHECKLIST_TEMPLATE_ID
+import app.restvolt.camperlog.shortcuts.syncChecklistShortcut
 import app.restvolt.camperlog.shortcuts.syncRunningTourShortcut
 import app.restvolt.camperlog.tracking.TrackRecordingService
 import app.restvolt.camperlog.share.cleanUpExports
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var pendingNewTour by mutableStateOf(false)
     private var pendingBreakdown by mutableStateOf(false)
     private var pendingTourId by mutableStateOf<Long?>(null)
+    private var pendingChecklistTemplateId by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +61,7 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch { app.attachmentFileStore.sweepOrphanFiles(app.attachments.allFileNames(), Instant.now()) }
             lifecycleScope.launch { migrateHomeLocationToHistory(HomeLocationSettings(applicationContext), app.homeLocations) }
             lifecycleScope.launch { syncRunningTourShortcut(applicationContext, app.vehicles, app.repository) }
+            lifecycleScope.launch { syncChecklistShortcut(applicationContext, app.checklistTemplates, app.checklistShortcutSettings) }
             pendingGeoIntent = parseGeoIntent(intent?.dataString) ?: intent?.newStopPickerExtra()
             pendingVehicleId = intent?.openVehicleIdExtra()
             pendingDocumentId = intent?.openDocumentIdExtra()
@@ -65,6 +69,7 @@ class MainActivity : ComponentActivity() {
             pendingNewTour = intent?.hasExtra(EXTRA_OPEN_NEW_TOUR) == true
             pendingBreakdown = intent?.hasExtra(EXTRA_OPEN_BREAKDOWN) == true
             pendingTourId = intent?.openTourIdExtra()
+            pendingChecklistTemplateId = intent?.startChecklistTemplateIdExtra()
         }
         setContent {
             val themeSettings = remember { ThemeSettings(this) }
@@ -107,6 +112,8 @@ class MainActivity : ComponentActivity() {
                     onBreakdownHandled = { pendingBreakdown = false },
                     pendingTourId = pendingTourId,
                     onTourIntentHandled = { pendingTourId = null },
+                    pendingChecklistTemplateId = pendingChecklistTemplateId,
+                    onChecklistShortcutHandled = { pendingChecklistTemplateId = null },
                     onThemeModeChange = { selected ->
                         themeSettings.mode = selected
                         themeMode = selected
@@ -137,6 +144,7 @@ class MainActivity : ComponentActivity() {
         pendingNewTour = intent.hasExtra(EXTRA_OPEN_NEW_TOUR)
         pendingBreakdown = intent.hasExtra(EXTRA_OPEN_BREAKDOWN)
         pendingTourId = intent.openTourIdExtra()
+        pendingChecklistTemplateId = intent.startChecklistTemplateIdExtra()
     }
 }
 
@@ -145,6 +153,9 @@ private fun Intent.openVehicleIdExtra(): Long? = getLongExtra(EXTRA_OPEN_VEHICLE
 
 /** Tour-id aus dem dynamischen "Laufende Tour"-Shortcut, oder `null` ohne diesen Extra. */
 private fun Intent.openTourIdExtra(): Long? = getLongExtra(EXTRA_OPEN_TOUR_ID, -1L).takeIf { it > 0 }
+
+/** Vorlagen-id aus dem dynamischen Checklisten-Shortcut, oder `null` ohne diesen Extra. */
+private fun Intent.startChecklistTemplateIdExtra(): Long? = getLongExtra(EXTRA_START_CHECKLIST_TEMPLATE_ID, -1L).takeIf { it > 0 }
 
 /** Leere Ortsangabe für den "Neuer Stopp"-Shortcut: öffnet dieselbe Typauswahl wie ein `geo:`-Link, ohne Vorbelegung. */
 private fun Intent.newStopPickerExtra(): GeoIntentLocation? = if (hasExtra(EXTRA_OPEN_NEW_STOP)) GeoIntentLocation() else null

@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.ui
 
+import android.database.SQLException
 import app.restvolt.camperlog.CamperLogApp
 import app.restvolt.camperlog.domain.TrackRepository
 import app.restvolt.camperlog.tracking.TrackRecordingSettings
@@ -97,6 +98,7 @@ import app.restvolt.camperlog.ui.attachments.AndroidAttachmentPickers
 import app.restvolt.camperlog.ui.attachments.AttachmentPickers
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistTemplatesViewModel
+import app.restvolt.camperlog.ui.checklists.openOrStartShortcutChecklist
 import app.restvolt.camperlog.ui.checklists.VehicleChecklistsViewModel
 import app.restvolt.camperlog.ui.settings.HomeLocationSettings
 import app.restvolt.camperlog.ui.settings.LocationSettings
@@ -356,6 +358,10 @@ fun CamperLogNavHost(
     pendingTourId: Long? = null,
     /** [pendingTourId] wurde übernommen und soll nicht erneut ausgelöst werden. */
     onTourIntentHandled: () -> Unit = {},
+    /** Vorlagen-id aus dem dynamischen Checklisten-Launcher-Shortcut; `null` außerhalb dieses Starts. */
+    pendingChecklistTemplateId: Long? = null,
+    /** [pendingChecklistTemplateId] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    onChecklistShortcutHandled: () -> Unit = {},
     /** Standorthardware für das Stationsformular und "Wo bin ich?"; in Tests ein Fake. */
     locationProvider: LocationProvider = AndroidLocationProvider(LocalContext.current),
     /** Wetterabfrage für die "Wetter"-Karte im Stationsformular; in Tests ein Fake. */
@@ -559,6 +565,29 @@ fun CamperLogNavHost(
             navController.navigateToToursTabRootAndAwait()
             navController.navigate(DetailRoute(tourId))
             onTourIntentHandled()
+        }
+    }
+
+    // Dynamischer Launcher-Shortcut "Checkliste": öffnet die begonnene oder neu gestartete Checkliste.
+    LaunchedEffect(pendingChecklistTemplateId) {
+        val templateId = pendingChecklistTemplateId
+        if (templateId != null) {
+            val target = try {
+                openOrStartShortcutChecklist(templateId, vehicles, repository, checklistTemplates, checklists, checklistShortcutSettings)
+            } catch (_: SQLException) {
+                null
+            }
+            if (target != null) {
+                navController.navigateToToursTabRootAndAwait()
+                if (target.tourId != null) {
+                    navController.navigate(DetailRoute(target.tourId))
+                    navController.navigate(ChecklistRoute(checklistId = target.checklistId, tourId = target.tourId))
+                } else {
+                    navController.navigate(VehicleChecklistsRoute(target.vehicleId))
+                    navController.navigate(ChecklistRoute(checklistId = target.checklistId, vehicleId = target.vehicleId))
+                }
+            }
+            onChecklistShortcutHandled()
         }
     }
 

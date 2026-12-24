@@ -1492,6 +1492,8 @@
     <string name="shortcut_breakdown_long">Panne &amp; Unfall: Hilfe</string>
     <string name="shortcut_running_tour_short">Laufende Tour</string>
     <string name="shortcut_running_tour_long">Laufende Tour öffnen</string>
+    <string name="shortcut_checklist_short">Checkliste</string>
+    <string name="shortcut_checklist_long">%1$s starten</string>
     <string name="backup_share_prepared">Zum Teilen vorbereitet. Erst das Schreiben in eine Datei oder einen Sicherungsordner bestätigt eine Sicherung; beim Teilen ist die externe Kopie nicht überprüfbar.</string>
     <string name="feature_inactive">Nicht aktiviert</string>
     <string name="feature_inactive_action">%1$s · Nicht aktiviert</string>

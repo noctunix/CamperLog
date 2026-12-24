@@ -1503,6 +1503,8 @@
     <string name="shortcut_breakdown_long">Breakdown &amp; accident help</string>
     <string name="shortcut_running_tour_short">Current tour</string>
     <string name="shortcut_running_tour_long">Open the running tour</string>
+    <string name="shortcut_checklist_short">Checklist</string>
+    <string name="shortcut_checklist_long">Start %1$s</string>
     <string name="backup_share_prepared">Prepared for sharing. Only saving to a file or backup folder confirms a backup; sharing cannot confirm the external copy.</string>
     <string name="feature_inactive">Not activated</string>
     <string name="feature_inactive_action">%1$s · Not activated</string>

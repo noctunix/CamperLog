@@ -7,8 +7,11 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import app.restvolt.camperlog.MainActivity
 import app.restvolt.camperlog.R
+import app.restvolt.camperlog.domain.ChecklistTemplateRepository
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.domain.resolveShortcutTemplate
+import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,7 +28,11 @@ const val EXTRA_OPEN_BREAKDOWN = "app.restvolt.camperlog.EXTRA_OPEN_BREAKDOWN"
 /** Intent-Extra mit der Tour-id, deren Detailseite beim Start geöffnet werden soll (dynamischer Shortcut). */
 const val EXTRA_OPEN_TOUR_ID = "app.restvolt.camperlog.EXTRA_OPEN_TOUR_ID"
 
+/** Intent-Extra mit der Vorlagen-id (Long), die der dynamische Checklisten-Shortcut als Checkliste startet. */
+const val EXTRA_START_CHECKLIST_TEMPLATE_ID = "app.restvolt.camperlog.EXTRA_START_CHECKLIST_TEMPLATE_ID"
+
 private const val SHORTCUT_ID_RUNNING_TOUR = "running_tour"
+private const val SHORTCUT_ID_CHECKLIST = "start_checklist"
 
 /**
  * Hält den dynamischen Launcher-Shortcut "Laufende Tour öffnen" mit der id der nicht beendeten Tour
@@ -47,6 +54,32 @@ suspend fun syncRunningTourShortcut(context: Context, vehicles: VehicleRepositor
             .setShortLabel(context.getString(R.string.shortcut_running_tour_short))
             .setLongLabel(context.getString(R.string.shortcut_running_tour_long))
             .setIcon(IconCompat.createWithResource(context, R.drawable.ic_play_arrow))
+            .setIntent(intent)
+            .build()
+        ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
+    }
+}
+
+/**
+ * Hält den dynamischen Launcher-Shortcut "Checkliste" mit der Zielvorlage von [resolveShortcutTemplate]
+ * synchron; gibt es keine Zielvorlage, wird der Shortcut entfernt.
+ */
+suspend fun syncChecklistShortcut(context: Context, templates: ChecklistTemplateRepository, settings: ChecklistShortcutSettings) {
+    combine(templates.observeAll(), settings.values) { templateList, preferences ->
+        resolveShortcutTemplate(templateList, preferences.fixedTemplateId, preferences.lastUsedTemplateId)
+    }.distinctUntilChanged().collectLatest { template ->
+        if (template == null) {
+            ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_CHECKLIST))
+            return@collectLatest
+        }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            putExtra(EXTRA_START_CHECKLIST_TEMPLATE_ID, template.id)
+        }
+        val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID_CHECKLIST)
+            .setShortLabel(context.getString(R.string.shortcut_checklist_short))
+            .setLongLabel(context.getString(R.string.shortcut_checklist_long, template.name))
+            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_checklist))
             .setIntent(intent)
             .build()
         ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
