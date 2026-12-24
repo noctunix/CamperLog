@@ -47,6 +47,16 @@ import app.restvolt.camperlog.tracking.TrackRecordingService
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.stations.StationsWhatsNewSettings
 import app.restvolt.camperlog.ui.tours.TourCardSettings
+import app.restvolt.camperlog.ui.theme.ThemeSettings
+import app.restvolt.camperlog.widget.appendWidgetFailure
+import app.restvolt.camperlog.widget.hasTourWidgets
+import app.restvolt.camperlog.widget.keepTourWidgetsUpToDate
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 
@@ -59,10 +69,47 @@ class CamperLogApp : Application() {
     /** Schalter für die ausführlichen Diagnose-Einträge zusätzlich zur immer aktiven Absturzerfassung. */
     val diagnosticsLogSettings: DiagnosticsLogSettings by lazy { DiagnosticsLogSettings(this) }
 
+    private val applicationScope by lazy {
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, error ->
+                runBlocking { diagnosticsLog.appendWidgetFailure(error) }
+            },
+        )
+    }
+
+    private var tourWidgetUpdates: Job? = null
+
     override fun onCreate() {
         super.onCreate()
         installCrashLogging()
         TileHttpCache.install(this)
+        applicationScope.launch { if (hasTourWidgets(this@CamperLogApp)) startTourWidgetUpdates() }
+    }
+
+    /**
+     * Beobachtet Fahrzeug, Touren, Stationen und Akzentfarbe und zeichnet die Widgets "Aktuelle Tour"
+     * bei Änderungen neu; läuft unabhängig von der Activity. Ein bereits laufender Aufruf bleibt bestehen.
+     */
+    @Synchronized
+    fun startTourWidgetUpdates() {
+        if (tourWidgetUpdates?.isActive == true) return
+        tourWidgetUpdates = applicationScope.launch {
+            keepTourWidgetsUpToDate(
+                context = this@CamperLogApp,
+                vehicles = vehicles,
+                tours = repository,
+                stations = stations,
+                accentColors = ThemeSettings(this@CamperLogApp).observeAccentColor(),
+                diagnosticsLog = diagnosticsLog,
+            )
+        }
+    }
+
+    /** Beendet die von [startTourWidgetUpdates] gestartete Beobachtung, sobald das letzte Widget entfernt wurde. */
+    @Synchronized
+    fun stopTourWidgetUpdates() {
+        tourWidgetUpdates?.cancel()
+        tourWidgetUpdates = null
     }
 
     /** Gemeinsames Repository für alle Screens. */

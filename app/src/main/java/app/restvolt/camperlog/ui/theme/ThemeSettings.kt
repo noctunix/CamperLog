@@ -1,7 +1,12 @@
 package app.restvolt.camperlog.ui.theme
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 enum class ThemeMode {
     SYSTEM, LIGHT, DARK;
@@ -29,4 +34,12 @@ class ThemeSettings(context: Context) {
         set(value) {
             preferences.edit { putString("accent_color", value.name) }
         }
+
+    /** Die gewählte Akzentfarbe, sofort beim Abonnieren und bei jeder Änderung danach. */
+    fun observeAccentColor(): Flow<AccentColor> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(accentColor) }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(accentColor)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
 }

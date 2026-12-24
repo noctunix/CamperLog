@@ -1630,4 +1630,11 @@
     <string name="load_compare_tanks_title">Unterschiedliche Tankfüllstände</string>
     <string name="load_compare_no_tank_differences">Alle Tankfüllstände sind in beiden Profilen gleich.</string>
     <string name="load_compare_tank_difference">%1$s: %2$s in %3$s, %4$s in %5$s (%6$s)</string>
+
+    <!-- Widget -->
+    <string name="widget_tour_label">Aktuelle Tour</string>
+    <string name="widget_tour_description">Zeigt die laufende oder zuletzt beendete Tour mit Schnellzugriff auf neue Stationen und Tagebucheinträge.</string>
+    <string name="widget_tour_empty">Noch keine Tour</string>
+    <string name="widget_add_stop">Station</string>
+    <string name="widget_add_diary">Tagebuch</string>
 </resources>

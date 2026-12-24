@@ -1641,4 +1641,11 @@
     <string name="load_compare_tanks_title">Different tank levels</string>
     <string name="load_compare_no_tank_differences">All tank levels are the same in both profiles.</string>
     <string name="load_compare_tank_difference">%1$s: %2$s in %3$s, %4$s in %5$s (%6$s)</string>
+
+    <!-- Widget -->
+    <string name="widget_tour_label">Current tour</string>
+    <string name="widget_tour_description">Shows the running tour, or the last one, with shortcuts for a new stop or diary entry.</string>
+    <string name="widget_tour_empty">No tours yet</string>
+    <string name="widget_add_stop">Stop</string>
+    <string name="widget_add_diary">Diary</string>
 </resources>

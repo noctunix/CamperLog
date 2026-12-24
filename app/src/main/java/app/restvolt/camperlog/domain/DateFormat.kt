@@ -27,10 +27,13 @@ fun formatTimeOfDay(atMillis: Long, locale: Locale = Locale.getDefault()): Strin
     return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(supportedLocale(locale)).format(time)
 }
 
-/** Display a range or just one date for a day trip. */
-fun Tour.period(locale: Locale = Locale.getDefault()): String =
+/** Display a range or just one date for a day trip; without [endDate] only the start. */
+fun formatPeriod(startDate: LocalDate, endDate: LocalDate?, locale: Locale = Locale.getDefault()): String =
     if (endDate == null || startDate == endDate) {
         formatDate(startDate, locale)
     } else {
         "${formatDate(startDate, locale)} – ${formatDate(endDate, locale)}"
     }
+
+/** Display a range or just one date for a day trip. */
+fun Tour.period(locale: Locale = Locale.getDefault()): String = formatPeriod(startDate, endDate, locale)
