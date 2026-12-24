@@ -12,6 +12,7 @@ import app.restvolt.camperlog.domain.LogRepository
 import app.restvolt.camperlog.domain.StationRepository
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.tracking.TrackRecordingSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.theme.AccentColor
 import kotlinx.coroutines.CancellationException
@@ -27,7 +28,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val UPDATE_DEBOUNCE = 500.milliseconds
 
-private val widgets: List<GlanceAppWidget> = listOf(TourWidget(), LogbookWidget(), ChecklistWidget())
+private val widgets: List<GlanceAppWidget> = listOf(TourWidget(), LogbookWidget(), ChecklistWidget(), TrackWidget())
 
 private suspend fun placedWidgets(context: Context): List<GlanceAppWidget> {
     val manager = GlanceAppWidgetManager(context)
@@ -56,8 +57,8 @@ suspend fun updateWidgets(context: Context): Boolean {
 
 /**
  * Hält die Widgets aktuell, solange diese Funktion läuft: nach Änderungen an Fahrzeug, Touren, den
- * Stationen der gezeigten Tour, dem Bordbuch, den Checklisten samt Vorlagen und Shortcut-Wahl oder der
- * Akzentfarbe wird, gebündelt, neu gezeichnet. Fehler beim Lesen oder Zeichnen landen im Diagnoseprotokoll
+ * Stationen der gezeigten Tour, dem Bordbuch, den Checklisten samt Vorlagen und Shortcut-Wahl, dem Stand der
+ * Trackaufzeichnung oder der Akzentfarbe wird, gebündelt, neu gezeichnet. Fehler beim Lesen oder Zeichnen landen im Diagnoseprotokoll
  * und beenden die Beobachtung nicht.
  *
  * @param context beliebiger Context der App
@@ -68,6 +69,7 @@ suspend fun updateWidgets(context: Context): Boolean {
  * @param checklists liefert die Checklisten
  * @param checklistTemplates liefert die Checklisten-Vorlagen
  * @param shortcutSettings liefert die Wahl der Shortcut-Vorlage
+ * @param trackSettings liefert den gespeicherten Stand der Trackaufzeichnung
  * @param accentColors liefert die gewählte Akzentfarbe
  * @param diagnosticsLog nimmt aufgetretene Fehler auf
  */
@@ -81,6 +83,7 @@ suspend fun keepWidgetsUpToDate(
     checklists: ChecklistRepository,
     checklistTemplates: ChecklistTemplateRepository,
     shortcutSettings: ChecklistShortcutSettings,
+    trackSettings: TrackRecordingSettings,
     accentColors: Flow<AccentColor>,
     diagnosticsLog: DiagnosticsLogRepository,
 ) {
@@ -89,8 +92,9 @@ suspend fun keepWidgetsUpToDate(
         observeTourWidgetState(vehicles, tours, stations, LocalDate::now, fallbackTitle),
         observeLogbookWidgetInputs(vehicles, logs),
         observeChecklistWidgetState(vehicles, tours, checklistTemplates, checklists, shortcutSettings, Instant::now, ZoneId::systemDefault),
+        observeTrackWidgetState(vehicles, tours, trackSettings, System::currentTimeMillis, fallbackTitle),
         accentColors,
-    ) { _, _, _, _ -> }
+    ) { _, _, _, _, _ -> }
         .debounce(UPDATE_DEBOUNCE)
         .catch { diagnosticsLog.appendWidgetFailure(it) }
         .collect {

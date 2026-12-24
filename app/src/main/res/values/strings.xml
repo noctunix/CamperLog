@@ -1675,4 +1675,15 @@
     <string name="widget_checklist_not_started">Not started</string>
     <string name="widget_checklist_item_done_cd">%1$s, done</string>
     <string name="widget_checklist_item_open_cd">%1$s, not done</string>
+    <string name="widget_track_label">Track recording</string>
+    <string name="widget_track_description">Shows the track recording of the running tour and starts, pauses or stops it.</string>
+    <string name="widget_track_no_tour">No running tour</string>
+    <string name="widget_track_idle">Not recording</string>
+    <string name="widget_track_recording">Recording</string>
+    <string name="widget_track_recording_since">Recording since %1$s</string>
+    <string name="widget_track_paused">Paused</string>
+    <string name="widget_track_paused_until">Paused until %1$s</string>
+    <string name="widget_track_start">Start recording</string>
+    <string name="widget_track_resume">Resume</string>
+    <string name="widget_track_failed">Not done</string>
 </resources>

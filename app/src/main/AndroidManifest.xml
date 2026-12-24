@@ -118,6 +118,21 @@
                 android:resource="@xml/checklist_widget_info" />
         </receiver>
 
+        <!-- Homescreen-Widget "Track-Aufnahme"; der Export ist für AppWidget-Hosts vorgeschrieben.
+             Aus, solange der Schalter "Trackaufzeichnung" aus ist (siehe TrackWidgetComponent). -->
+        <receiver
+            android:name=".widget.TrackWidgetReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/widget_track_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/track_widget_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -543,14 +543,19 @@ class TrackRecordingService : Service() {
             }
         }
 
-        /** Pausiert die Aufzeichnung: Dienst stoppt, die zugeordnete Tour bleibt markiert ([TrackRecordingSettings.trackedTourId]). */
-        fun pause(context: Context) {
+        /**
+         * Pausiert die Aufzeichnung: Dienst stoppt, die zugeordnete Tour bleibt markiert ([TrackRecordingSettings.trackedTourId]).
+         *
+         * @param context beliebiger Context der App
+         * @return `false`, wenn Android die Aktion nicht an den Dienst zustellte; der gespeicherte Zustand ist dann trotzdem pausiert
+         */
+        fun pause(context: Context): Boolean {
             TrackRecordingSettings.get(context).apply {
                 activeRecording = null
                 resumedAfterBoot = false
                 resumedAfterTimedPause = false
             }
-            sendAction(context, ACTION_PAUSE)
+            return sendAction(context, ACTION_PAUSE)
         }
 
         /**
@@ -583,8 +588,13 @@ class TrackRecordingService : Service() {
             start(context, tourId)
         }
 
-        /** Beendet die Aufzeichnung endgültig: Dienst stoppt, die zugeordnete Tour wird entmarkiert. */
-        fun stop(context: Context) {
+        /**
+         * Beendet die Aufzeichnung endgültig: Dienst stoppt, die zugeordnete Tour wird entmarkiert.
+         *
+         * @param context beliebiger Context der App
+         * @return `false`, wenn Android die Aktion nicht an den Dienst zustellte; der gespeicherte Zustand ist dann trotzdem beendet
+         */
+        fun stop(context: Context): Boolean {
             TrackRecordingSettings.get(context).apply {
                 activeRecording = null
                 trackedTourId = null
@@ -593,7 +603,7 @@ class TrackRecordingService : Service() {
                 resumedAfterTimedPause = false
             }
             cancelScheduledAutoResume(context)
-            sendAction(context, ACTION_STOP)
+            return sendAction(context, ACTION_STOP)
         }
 
         /** Stoppt die Aufzeichnung, falls sie gerade [tourId] zugeordnet oder zuordnet ist. */
@@ -618,13 +628,13 @@ class TrackRecordingService : Service() {
             context.getSystemService(AlarmManager::class.java)?.cancel(autoResumePendingIntent(context, 0L))
         }
 
-        private fun sendAction(context: Context, action: String) {
-            try {
-                context.startService(Intent(context, TrackRecordingService::class.java).setAction(action))
-            } catch (e: IllegalStateException) {
-                // Aus dem Hintergrund verboten; dann läuft auch kein Vordergrunddienst, der zu stoppen wäre.
-                Log.w(TAG, "Aktion der Trackaufzeichnung nicht zugestellt: $action", e)
-            }
+        private fun sendAction(context: Context, action: String): Boolean = try {
+            context.startService(Intent(context, TrackRecordingService::class.java).setAction(action))
+            true
+        } catch (e: IllegalStateException) {
+            // Aus dem Hintergrund verboten; dann läuft auch kein Vordergrunddienst, der zu stoppen wäre.
+            Log.w(TAG, "Aktion der Trackaufzeichnung nicht zugestellt: $action", e)
+            false
         }
 
         private fun ensureChannel(context: Context) {

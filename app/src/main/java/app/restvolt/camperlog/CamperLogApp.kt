@@ -44,6 +44,7 @@ import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.guide.DemoTourContent
 import app.restvolt.camperlog.domain.guide.DemoTourSession
 import app.restvolt.camperlog.tracking.TrackRecordingService
+import app.restvolt.camperlog.tracking.TrackRecordingSettings
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.stations.StationsWhatsNewSettings
 import app.restvolt.camperlog.ui.tours.TourCardSettings
@@ -104,6 +105,7 @@ class CamperLogApp : Application() {
                 checklists = checklists,
                 checklistTemplates = checklistTemplates,
                 shortcutSettings = checklistShortcutSettings,
+                trackSettings = TrackRecordingSettings.get(this@CamperLogApp),
                 accentColors = ThemeSettings(this@CamperLogApp).observeAccentColor(),
                 diagnosticsLog = diagnosticsLog,
             )

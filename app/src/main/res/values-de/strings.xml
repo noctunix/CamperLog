@@ -1664,4 +1664,15 @@
     <string name="widget_checklist_not_started">Nicht gestartet</string>
     <string name="widget_checklist_item_done_cd">%1$s, erledigt</string>
     <string name="widget_checklist_item_open_cd">%1$s, offen</string>
+    <string name="widget_track_label">Track-Aufnahme</string>
+    <string name="widget_track_description">Zeigt die Trackaufzeichnung der laufenden Tour und startet, pausiert oder beendet sie.</string>
+    <string name="widget_track_no_tour">Keine laufende Tour</string>
+    <string name="widget_track_idle">Keine Aufzeichnung</string>
+    <string name="widget_track_recording">Aufzeichnung läuft</string>
+    <string name="widget_track_recording_since">Aufzeichnung läuft seit %1$s</string>
+    <string name="widget_track_paused">Pausiert</string>
+    <string name="widget_track_paused_until">Pausiert bis %1$s</string>
+    <string name="widget_track_start">Aufzeichnung starten</string>
+    <string name="widget_track_resume">Fortsetzen</string>
+    <string name="widget_track_failed">Nicht ausgeführt</string>
 </resources>
