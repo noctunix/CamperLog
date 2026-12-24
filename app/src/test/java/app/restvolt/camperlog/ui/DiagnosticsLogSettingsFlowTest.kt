@@ -88,6 +88,7 @@ class DiagnosticsLogSettingsFlowTest {
         )
         openSettings(FakeDiagnosticsLogRepository(listOf(entry)))
 
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Fehlerprotokoll anzeigen"))
         compose.onNodeWithText("Fehlerprotokoll anzeigen").performClick()
 
         compose.onNodeWithText("Test: etwas ging schief").assertExists()
@@ -103,6 +104,7 @@ class DiagnosticsLogSettingsFlowTest {
             rawMessage = "Absturz",
         )
         openSettings(FakeDiagnosticsLogRepository(listOf(entry)))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Fehlerprotokoll anzeigen"))
         compose.onNodeWithText("Fehlerprotokoll anzeigen").performClick()
 
         compose.onNodeWithContentDescription("Protokoll löschen").performClick()
