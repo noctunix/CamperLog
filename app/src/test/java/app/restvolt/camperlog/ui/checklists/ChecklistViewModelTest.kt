@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -41,7 +42,10 @@ class ChecklistViewModelTest {
     )
 
     private fun TestScope.viewModel(repository: ChecklistRepository): ChecklistViewModel =
-        ChecklistViewModel(repository, 1).also { it.uiState.launchIn(backgroundScope) }
+        ChecklistViewModel(repository, 1).also {
+            it.uiState.launchIn(backgroundScope)
+            runCurrent()
+        }
 
     @Test
     fun toggleItemTicksAnOpenItem() = runTest {
