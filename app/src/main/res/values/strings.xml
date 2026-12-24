@@ -1648,4 +1648,19 @@
     <string name="widget_tour_empty">No tours yet</string>
     <string name="widget_add_stop">Stop</string>
     <string name="widget_add_diary">Diary</string>
+    <string name="widget_logbook_label">Logbook</string>
+    <string name="widget_logbook_description">Shows when you last recorded each logbook item and records it for today with one tap.</string>
+    <string name="widget_logbook_title">Logbook · %1$s</string>
+    <string name="widget_logbook_empty">Choose your own vehicle to use the logbook</string>
+    <string name="widget_logbook_last_today">Last: today</string>
+    <string name="widget_logbook_last_yesterday">Last: yesterday</string>
+    <plurals name="widget_logbook_last_days_ago">
+        <item quantity="one">Last: %1$d day ago</item>
+        <item quantity="other">Last: %1$d days ago</item>
+    </plurals>
+    <string name="widget_logbook_never">Never recorded</string>
+    <string name="widget_logbook_recorded">Recorded today</string>
+    <string name="widget_logbook_record_failed">Not saved</string>
+    <string name="widget_logbook_undo_failed">Undo failed</string>
+    <string name="widget_logbook_undo_named">Undo: %1$s</string>
 </resources>

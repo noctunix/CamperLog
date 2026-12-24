@@ -1637,4 +1637,19 @@
     <string name="widget_tour_empty">Noch keine Tour</string>
     <string name="widget_add_stop">Station</string>
     <string name="widget_add_diary">Tagebuch</string>
+    <string name="widget_logbook_label">Bordbuch</string>
+    <string name="widget_logbook_description">Zeigt, wann du die Bordbuch-Einträge zuletzt erfasst hast, und trägt sie mit einem Tipp für heute ein.</string>
+    <string name="widget_logbook_title">Bordbuch · %1$s</string>
+    <string name="widget_logbook_empty">Wähle dein eigenes Fahrzeug, um das Bordbuch zu nutzen</string>
+    <string name="widget_logbook_last_today">Zuletzt: heute</string>
+    <string name="widget_logbook_last_yesterday">Zuletzt: gestern</string>
+    <plurals name="widget_logbook_last_days_ago">
+        <item quantity="one">Zuletzt: vor %1$d Tag</item>
+        <item quantity="other">Zuletzt: vor %1$d Tagen</item>
+    </plurals>
+    <string name="widget_logbook_never">Noch nie erfasst</string>
+    <string name="widget_logbook_recorded">Heute eingetragen</string>
+    <string name="widget_logbook_record_failed">Nicht gespeichert</string>
+    <string name="widget_logbook_undo_failed">Rückgängig fehlgeschlagen</string>
+    <string name="widget_logbook_undo_named">Rückgängig: %1$s</string>
 </resources>

@@ -92,6 +92,19 @@
                 android:resource="@xml/tour_widget_info" />
         </receiver>
 
+        <!-- Homescreen-Widget "Bordbuch"; der Export ist für AppWidget-Hosts vorgeschrieben. -->
+        <receiver
+            android:name=".widget.LogbookWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_logbook_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/logbook_widget_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
