@@ -46,8 +46,8 @@ import java.time.ZoneId
 private val COMPACT_SIZE = DpSize(110.dp, 110.dp)
 private val FULL_SIZE = DpSize(250.dp, 200.dp)
 
-/** Zeilen, die der kompakte Zuschnitt zeigt; mehr passen nicht in eine 2x2-Fläche. */
-private const val COMPACT_ROWS = 2
+/** Zeilen, die der kompakte Zuschnitt zeigt; neben dem 48-dp-Kopf passt in eine 2x2-Fläche nur eine 48-dp-Zeile. */
+private const val COMPACT_ROWS = 1
 
 /**
  * Widget "Bordbuch": je Bordbuch-Art des aktuellen Fahrzeugs das jüngste Datum und ein Knopf, der sie
@@ -102,7 +102,7 @@ private fun LogbookWidgetContent(state: LogbookWidgetState) {
             }
             is LogbookWidgetState.Shown -> {
                 val title = if (full) context.getString(R.string.widget_logbook_title, state.vehicleName) else context.getString(R.string.logbook_title)
-                Row(modifier = headerModifier.height(if (full) 48.dp else 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = headerModifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                     WidgetText(title, bold = true)
                 }
                 if (full) {
