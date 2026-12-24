@@ -1,15 +1,41 @@
 package app.restvolt.camperlog.ui.checklists
 
+import app.restvolt.camperlog.domain.Checklist
 import app.restvolt.camperlog.domain.ChecklistRepository
 import app.restvolt.camperlog.domain.ChecklistTemplateRepository
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
-import app.restvolt.camperlog.domain.isComplete
+import app.restvolt.camperlog.domain.findOpenChecklist
 import app.restvolt.camperlog.domain.runningTourOf
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
 /** Eine vom Shortcut geöffnete Checkliste mit ihrem Fahrzeug und, falls vorhanden, ihrer Tour. */
 data class ShortcutChecklist(val checklistId: Long, val vehicleId: Long, val tourId: Long?)
+
+/** Wo Checklisten des aktuellen Fahrzeugs liegen: im Umfeld seiner laufenden Tour [tourId], sonst ohne Tour. */
+data class ChecklistScope(val vehicleId: Long, val tourId: Long?)
+
+/**
+ * Bestimmt den Umfang, in dem Checklisten des aktuellen Fahrzeugs gestartet und gesucht werden.
+ *
+ * @param vehicles liefert das aktuelle Fahrzeug
+ * @param tours liefert dessen laufende Tour
+ * @return Fahrzeug und laufende Tour, sofern es eine gibt
+ */
+suspend fun currentChecklistScope(vehicles: VehicleRepository, tours: TourRepository): ChecklistScope {
+    val vehicleId = vehicles.observeCurrentVehicle().first().id
+    return ChecklistScope(vehicleId, tours.observeTours().first().runningTourOf(vehicleId)?.id)
+}
+
+/**
+ * Die Checklisten des [scope], neueste zuerst.
+ *
+ * @param scope Fahrzeug und optional Tour
+ * @return die Checklisten der Tour, sonst die des Fahrzeugs ohne Tourbezug
+ */
+fun ChecklistRepository.observeInScope(scope: ChecklistScope): Flow<List<Checklist>> =
+    if (scope.tourId != null) observeForTour(scope.tourId) else observeForVehicleWithoutTour(scope.vehicleId)
 
 /**
  * Liefert die Checkliste, die der Shortcut für [templateId] öffnen soll: für das aktuelle Fahrzeug im
@@ -34,10 +60,8 @@ suspend fun openOrStartShortcutChecklist(
     shortcutSettings: ChecklistShortcutSettings,
 ): ShortcutChecklist? {
     val template = templates.allTemplates().firstOrNull { it.id == templateId } ?: return null
-    val vehicleId = vehicles.observeCurrentVehicle().first().id
-    val tourId = tours.observeTours().first().runningTourOf(vehicleId)?.id
-    val scope = if (tourId != null) checklists.observeForTour(tourId) else checklists.observeForVehicleWithoutTour(vehicleId)
-    val existing = scope.first().firstOrNull { it.title == template.name && !it.isComplete }
-    val checklistId = existing?.id ?: startChecklistFromTemplate(template, vehicleId, tourId, templates, checklists, shortcutSettings)
-    return ShortcutChecklist(checklistId, vehicleId, tourId)
+    val scope = currentChecklistScope(vehicles, tours)
+    val existing = checklists.observeInScope(scope).first().findOpenChecklist(template.name)
+    val checklistId = existing?.id ?: startChecklistFromTemplate(template, scope.vehicleId, scope.tourId, templates, checklists, shortcutSettings)
+    return ShortcutChecklist(checklistId, scope.vehicleId, scope.tourId)
 }

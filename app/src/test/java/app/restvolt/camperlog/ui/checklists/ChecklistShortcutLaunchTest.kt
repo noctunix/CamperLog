@@ -12,6 +12,7 @@ import app.restvolt.camperlog.ui.FakeChecklistTemplateRepository
 import app.restvolt.camperlog.ui.FakeTourRepository
 import app.restvolt.camperlog.ui.FakeVehicleRepository
 import app.restvolt.camperlog.ui.defaultVehicle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -152,5 +153,26 @@ class ChecklistShortcutLaunchTest {
 
         assertNull(target)
         assertEquals(emptyList<Checklist>(), checklists.checklists)
+    }
+
+    @Test
+    fun theScopeIsTheRunningTourOfTheCurrentVehicleOrNoTour() = runTest {
+        val running = FakeTourRepository(listOf(tour(5, vehicleId = 1, running = true), tour(6, vehicleId = 2, running = true)))
+        val finished = FakeTourRepository(listOf(tour(5, vehicleId = 1, running = false)))
+
+        assertEquals(ChecklistScope(vehicleId = 1, tourId = 5), currentChecklistScope(vehicles, running))
+        assertEquals(ChecklistScope(vehicleId = 1, tourId = null), currentChecklistScope(vehicles, finished))
+    }
+
+    @Test
+    fun lookingUpTheChecklistInAScopeNeverWrites() = runTest {
+        val checklists = FakeChecklistRepository(listOf(checklist(10, tourId = 5), checklist(11, tourId = null)))
+
+        val inTour = checklists.observeInScope(ChecklistScope(1, 5)).first()
+        val withoutTour = checklists.observeInScope(ChecklistScope(1, null)).first()
+
+        assertEquals(listOf(10L), inTour.map { it.id })
+        assertEquals(listOf(11L), withoutTour.map { it.id })
+        assertEquals(2, checklists.checklists.size)
     }
 }

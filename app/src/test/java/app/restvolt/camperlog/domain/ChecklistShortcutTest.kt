@@ -38,4 +38,28 @@ class ChecklistShortcutTest {
         assertNull(resolveShortcutTemplate(listOf(template(2, "Ankunft")), fixedTemplateId = null, lastUsedTemplateId = null))
         assertNull(resolveShortcutTemplate(emptyList(), fixedTemplateId = 1, lastUsedTemplateId = 2))
     }
+
+    private fun checklist(id: Long, title: String, vararg checked: Boolean) = Checklist(
+        id = id,
+        vehicleId = 1,
+        title = title,
+        items = checked.map { ChecklistItem("Punkt", it) },
+        createdAt = Instant.EPOCH,
+        updatedAt = Instant.EPOCH,
+    )
+
+    @Test
+    fun findsTheFirstIncompleteChecklistWithTheTemplateName() {
+        val list = listOf(checklist(1, "Abfahrt", true), checklist(2, "Ankunft", false), checklist(3, "Abfahrt", false), checklist(4, "Abfahrt", false))
+
+        assertEquals(3L, list.findOpenChecklist("Abfahrt")?.id)
+    }
+
+    @Test
+    fun findsNoOpenChecklistWhenAllAreCompleteOrNamedDifferently() {
+        val list = listOf(checklist(1, "Abfahrt", true, true), checklist(2, "Ankunft", false))
+
+        assertNull(list.findOpenChecklist("Abfahrt"))
+        assertNull(emptyList<Checklist>().findOpenChecklist("Abfahrt"))
+    }
 }

@@ -13,3 +13,11 @@ fun resolveShortcutTemplate(templates: List<ChecklistTemplate>, fixedTemplateId:
     templates.firstOrNull { it.id == fixedTemplateId }
         ?: templates.firstOrNull { it.id == lastUsedTemplateId }
         ?: templates.firstOrNull { it.pinned }
+
+/**
+ * Die begonnene, noch nicht erledigte Checkliste mit dem Namen [templateName].
+ *
+ * @param templateName Name der Vorlage, nach dem die Checkliste benannt ist
+ * @return die erste passende Checkliste in der Reihenfolge der Liste, oder `null`
+ */
+fun List<Checklist>.findOpenChecklist(templateName: String): Checklist? = firstOrNull { it.title == templateName && !it.isComplete }
