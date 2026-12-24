@@ -75,5 +75,10 @@ object ThirdPartyLibraries {
             license = "Apache-2.0",
             url = "https://developer.android.com/jetpack/androidx/releases/exifinterface",
         ),
+        ThirdPartyLibrary(
+            name = "Jetpack Glance",
+            license = "Apache-2.0",
+            url = "https://developer.android.com/jetpack/androidx/releases/glance",
+        ),
     )
 }

@@ -29,6 +29,8 @@ class ThirdPartyLibrariesTest {
         "androidx.work.runtime.ktx" to "AndroidX WorkManager",
         "androidx.documentfile" to "AndroidX DocumentFile",
         "androidx.exifinterface" to "AndroidX ExifInterface",
+        "androidx.glance.appwidget" to "Jetpack Glance",
+        "androidx.glance.material3" to "Jetpack Glance",
     )
 
     @Test
