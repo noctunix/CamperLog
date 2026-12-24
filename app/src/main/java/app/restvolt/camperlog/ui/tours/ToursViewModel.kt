@@ -28,6 +28,7 @@ import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import app.restvolt.camperlog.ui.checklists.startChecklistFromTemplate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -158,6 +159,7 @@ class ToursViewModel(
      * Ergänzt [vehicleFilter] um die Länder je Tour, nur bei eingeschaltetem Feld: zuerst sofort aus dem
      * Zwischenspeicher, dann – falls Touren fehlen – nach der Erkennung abseits des Hauptthreads.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val cardInput = combine(vehicleFilter, tourCardSettings.values) { filter, metrics -> filter to metrics }
         .transformLatest { (filter, metrics) ->
             if (TourCardMetric.COUNTRIES !in metrics) {
