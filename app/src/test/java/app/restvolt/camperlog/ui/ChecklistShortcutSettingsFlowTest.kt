@@ -58,6 +58,7 @@ class ChecklistShortcutSettingsFlowTest {
         openSettings(listOf(template(1, "Abfahrt"), template(2, "Ankunft")))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Checklisten-Shortcut"))
         compose.onNode(hasText("Zuletzt verwendete Vorlage") and isSelected()).assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ankunft"))
 
         compose.onNodeWithText("Ankunft").performClick()
 
