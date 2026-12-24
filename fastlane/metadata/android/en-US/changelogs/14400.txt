@@ -1,0 +1,4 @@
+• Added: four home screen widgets – current tour (with new stop and diary entry), logbook quick entry with undo, tickable checklist, track recording
+• Added: tyre load index per axle, checked against measured and forecast axle loads
+• Added: launcher shortcut "Checklist" (last used or a fixed template)
+• Added: choose up to four fields for the tour cards in Settings
