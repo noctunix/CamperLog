@@ -1657,7 +1657,10 @@
     <string name="widget_checklist_no_template">Lege eine Checklisten-Vorlage an</string>
     <string name="widget_checklist_demo">Wähle dein eigenes Fahrzeug, um Checklisten zu nutzen</string>
     <string name="widget_checklist_load_failed">Checkliste konnte nicht geladen werden</string>
-    <string name="widget_checklist_progress">%1$d/%2$d erledigt</string>
+    <plurals name="widget_checklist_progress">
+        <item quantity="one">%1$d/%2$d erledigt</item>
+        <item quantity="other">%1$d/%2$d erledigt</item>
+    </plurals>
     <string name="widget_checklist_all_done">Alles erledigt</string>
     <string name="widget_checklist_start">Starten</string>
     <string name="widget_checklist_not_saved">Nicht gespeichert</string>

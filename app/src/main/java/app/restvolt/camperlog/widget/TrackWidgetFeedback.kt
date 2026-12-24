@@ -2,6 +2,7 @@ package app.restvolt.camperlog.widget
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.time.Duration
 import java.time.Instant
 
@@ -29,12 +30,12 @@ internal class TrackWidgetFeedbackStore(private val preferences: SharedPreferenc
      * @param at Zeitpunkt des Fehlschlags
      */
     fun markFailed(at: Instant) {
-        preferences.edit().putLong(KEY_FAILED_AT, at.toEpochMilli()).apply()
+        preferences.edit { putLong(KEY_FAILED_AT, at.toEpochMilli()) }
     }
 
     /** Verwirft die Fehlermeldung. */
     fun clear() {
-        preferences.edit().remove(KEY_FAILED_AT).apply()
+        preferences.edit { remove(KEY_FAILED_AT) }
     }
 
     companion object {

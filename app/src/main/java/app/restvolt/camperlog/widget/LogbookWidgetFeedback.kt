@@ -2,6 +2,7 @@ package app.restvolt.camperlog.widget
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import app.restvolt.camperlog.domain.LogType
 import java.time.Duration
 import java.time.Instant
@@ -62,12 +63,14 @@ internal class LogbookWidgetFeedbackStore(private val preferences: SharedPrefere
      * @param zone die Zeitzone des Geräts
      */
     fun put(vehicleId: Long, type: LogType, feedback: LogRowFeedback, zone: ZoneId) {
-        val editor = preferences.edit()
-        preferences.all.forEach { (key, value) ->
+        val expired = preferences.all.filter { (_, value) ->
             val stored = (value as? String)?.let(::decode)
-            if (stored == null || !stored.isActive(feedback.at, zone)) editor.remove(key)
+            stored == null || !stored.isActive(feedback.at, zone)
+        }.keys
+        preferences.edit {
+            expired.forEach(::remove)
+            putString(key(vehicleId, type), encode(feedback))
         }
-        editor.putString(key(vehicleId, type), encode(feedback)).apply()
     }
 
     /**
@@ -77,7 +80,7 @@ internal class LogbookWidgetFeedbackStore(private val preferences: SharedPrefere
      * @param type die Bordbuch-Art der Zeile
      */
     fun clear(vehicleId: Long, type: LogType) {
-        preferences.edit().remove(key(vehicleId, type)).apply()
+        preferences.edit { remove(key(vehicleId, type)) }
     }
 
     private fun readFeedback(vehicleId: Long, type: LogType): LogRowFeedback? =

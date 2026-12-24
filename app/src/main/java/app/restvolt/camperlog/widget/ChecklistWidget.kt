@@ -149,7 +149,7 @@ private fun ColumnScope.ShownBody(context: Context, state: ChecklistWidgetState.
         when {
             state.failed -> ErrorText(context.getString(R.string.widget_checklist_not_saved))
             checklist.isComplete -> WidgetText(context.getString(R.string.widget_checklist_all_done), secondary = true)
-            else -> WidgetText(context.getString(R.string.widget_checklist_progress, checklist.checkedCount, checklist.items.size), secondary = true)
+            else -> WidgetText(context.resources.getQuantityString(R.plurals.widget_checklist_progress, checklist.items.size, checklist.checkedCount, checklist.items.size), secondary = true)
         }
     }
     if (full) {
