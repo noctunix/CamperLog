@@ -181,6 +181,8 @@ class TrackRecordingService : Service() {
             val segment = tracks.nextSegment(tourId)
             if (startingTourId != tourId) return@launch // Inzwischen gestoppt.
             val active = ActiveRecording(tourId, segment)
+            segmentStartedAtMillis = System.currentTimeMillis()
+            settings.recordingStartedAtMillis = segmentStartedAtMillis
             settings.activeRecording = active
             recording = active
             Log.d(TAG, "Neues Segment angelegt: tourId=$tourId, segment=$segment")
@@ -189,7 +191,6 @@ class TrackRecordingService : Service() {
             lastAcceptedLocation = null
             segmentPointCount = 0
             segmentLengthMeters = 0.0
-            segmentStartedAtMillis = System.currentTimeMillis()
             startUpdates()
         }
         return START_STICKY

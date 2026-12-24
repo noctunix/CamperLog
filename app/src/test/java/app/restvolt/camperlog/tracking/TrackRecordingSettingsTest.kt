@@ -76,6 +76,19 @@ class TrackRecordingSettingsTest {
     }
 
     @Test
+    fun recordingStartIsPersistedAndDroppedWithTheActiveRecording() {
+        val settings = TrackRecordingSettings(context, CountingRevoker())
+        settings.recordingStartedAtMillis = 1_234L
+        settings.activeRecording = ActiveRecording(tourId = 1, segment = 1)
+
+        assertEquals(1_234L, TrackRecordingSettings(context, CountingRevoker()).recordingStartedAtMillisFlow.value)
+
+        settings.activeRecording = null
+        assertNull(settings.recordingStartedAtMillisFlow.value)
+        assertNull(TrackRecordingSettings(context, CountingRevoker()).recordingStartedAtMillis)
+    }
+
+    @Test
     fun startFailedIsAOneShotSignal() {
         val settings = TrackRecordingSettings(context, CountingRevoker())
         assertFalse(settings.startFailed.value)

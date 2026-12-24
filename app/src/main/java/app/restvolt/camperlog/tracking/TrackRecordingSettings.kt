@@ -44,6 +44,7 @@ class TrackRecordingSettings(
     private val pausedByRebootState = MutableStateFlow(readPausedByReboot())
     private val resumedAfterBootState = MutableStateFlow(readResumedAfterBoot())
     private val scheduledResumeAtMillisState = MutableStateFlow(readScheduledResumeAtMillis())
+    private val recordingStartedAtMillisState = MutableStateFlow(readRecordingStartedAtMillis())
     private val resumedAfterTimedPauseState = MutableStateFlow(readResumedAfterTimedPause())
 
     val values: StateFlow<TrackRecordingPreferences> = state.asStateFlow()
@@ -76,6 +77,9 @@ class TrackRecordingSettings(
 
     /** Zeitpunkt ([System.currentTimeMillis]), zu dem eine pausierte Aufzeichnung automatisch fortgesetzt wird, oder `null` ohne geplantes Fortsetzen. */
     val scheduledResumeAtMillisFlow: StateFlow<Long?> = scheduledResumeAtMillisState.asStateFlow()
+
+    /** Beginn ([System.currentTimeMillis]) des laufenden Aufzeichnungssegments, oder `null`, solange keines läuft oder der Beginn unbekannt ist. */
+    val recordingStartedAtMillisFlow: StateFlow<Long?> = recordingStartedAtMillisState.asStateFlow()
 
     /**
      * Einmaliges Signal, dass [TrackRecordingService.resumeFromTimedPause] die Aufzeichnung automatisch
@@ -129,6 +133,17 @@ class TrackRecordingSettings(
                 }
             }
             activeState.value = value
+            if (value == null) recordingStartedAtMillis = null
+        }
+
+    /** Beginn des laufenden Segments in [System.currentTimeMillis]; endet die Aufzeichnung ([activeRecording] `null`), wird er verworfen. */
+    var recordingStartedAtMillis: Long?
+        get() = recordingStartedAtMillisState.value
+        set(value) {
+            preferences.edit {
+                if (value == null) remove(KEY_RECORDING_STARTED_AT) else putLong(KEY_RECORDING_STARTED_AT, value)
+            }
+            recordingStartedAtMillisState.value = value
         }
 
     var trackedTourId: Long?
@@ -226,6 +241,7 @@ class TrackRecordingSettings(
         pausedByRebootState.value = readPausedByReboot()
         resumedAfterBootState.value = readResumedAfterBoot()
         scheduledResumeAtMillisState.value = readScheduledResumeAtMillis()
+        recordingStartedAtMillisState.value = readRecordingStartedAtMillis()
         resumedAfterTimedPauseState.value = readResumedAfterTimedPause()
     }
 
@@ -250,6 +266,9 @@ class TrackRecordingSettings(
     private fun readScheduledResumeAtMillis(): Long? =
         if (!preferences.contains(KEY_SCHEDULED_RESUME_AT)) null else preferences.getLong(KEY_SCHEDULED_RESUME_AT, 0)
 
+    private fun readRecordingStartedAtMillis(): Long? =
+        if (!preferences.contains(KEY_RECORDING_STARTED_AT)) null else preferences.getLong(KEY_RECORDING_STARTED_AT, 0)
+
     private fun readResumedAfterTimedPause(): Boolean = preferences.getBoolean(KEY_RESUMED_AFTER_TIMED_PAUSE, false)
 
     companion object {
@@ -265,6 +284,7 @@ class TrackRecordingSettings(
         private const val KEY_PAUSED_BY_REBOOT = "paused_by_reboot"
         private const val KEY_RESUMED_AFTER_BOOT = "resumed_after_boot"
         private const val KEY_SCHEDULED_RESUME_AT = "scheduled_resume_at"
+        private const val KEY_RECORDING_STARTED_AT = "recording_started_at"
         private const val KEY_RESUMED_AFTER_TIMED_PAUSE = "resumed_after_timed_pause"
 
         @Volatile
