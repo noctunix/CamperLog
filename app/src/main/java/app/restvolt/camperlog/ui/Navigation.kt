@@ -364,6 +364,10 @@ fun CamperLogNavHost(
     pendingChecklistTemplateId: Long? = null,
     /** [pendingChecklistTemplateId] wurde übernommen und soll nicht erneut ausgelöst werden. */
     onChecklistShortcutHandled: () -> Unit = {},
+    /** Tour-id, für die direkt ein neuer Tagebucheintrag angelegt wird, aus dem Widget; `null` außerhalb dieses Starts. */
+    pendingDiaryTourId: Long? = null,
+    /** [pendingDiaryTourId] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    onDiaryIntentHandled: () -> Unit = {},
     /** Standorthardware für das Stationsformular und "Wo bin ich?"; in Tests ein Fake. */
     locationProvider: LocationProvider = AndroidLocationProvider(LocalContext.current),
     /** Wetterabfrage für die "Wetter"-Karte im Stationsformular; in Tests ein Fake. */
@@ -569,6 +573,17 @@ fun CamperLogNavHost(
             navController.navigateToToursTabRootAndAwait()
             navController.navigate(DetailRoute(tourId))
             onTourIntentHandled()
+        }
+    }
+
+    // Widget-Button "Tagebuch": öffnet den Editor für einen neuen Eintrag über der Tourdetailseite.
+    LaunchedEffect(pendingDiaryTourId) {
+        val tourId = pendingDiaryTourId
+        if (tourId != null) {
+            navController.navigateToToursTabRootAndAwait()
+            navController.navigate(DetailRoute(tourId))
+            navController.navigate(DiaryEditRoute(tourId = tourId))
+            onDiaryIntentHandled()
         }
     }
 
