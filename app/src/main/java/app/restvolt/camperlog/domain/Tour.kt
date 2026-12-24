@@ -51,6 +51,15 @@ data class Tour(
 /** Anzeigename der Tour: [Tour.name] falls gesetzt, sonst [Tour.destination], sonst [fallback]. */
 fun Tour.displayTitle(fallback: String): String = name.ifBlank { destination }.ifBlank { fallback }
 
+/**
+ * Die laufende (nicht beendete) Tour des Fahrzeugs [vehicleId]; Demo-Touren zählen nie.
+ *
+ * @param vehicleId id des Fahrzeugs, dessen laufende Tour gesucht wird
+ * @return die erste laufende Tour des Fahrzeugs in Listenreihenfolge, oder `null`, wenn keine läuft
+ */
+fun List<Tour>.runningTourOf(vehicleId: Long): Tour? =
+    firstOrNull { it.vehicleId == vehicleId && it.endDate == null && !it.isDemo }
+
 /** Art der Tour mit stabilem Exportwert [csvValue]. */
 enum class TourType(val csvValue: String) {
     DAY_TRIP("Tagestour"),

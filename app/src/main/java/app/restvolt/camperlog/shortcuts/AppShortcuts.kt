@@ -11,6 +11,7 @@ import app.restvolt.camperlog.domain.ChecklistTemplateRepository
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.resolveShortcutTemplate
+import app.restvolt.camperlog.domain.runningTourOf
 import app.restvolt.camperlog.ui.checklists.ChecklistShortcutSettings
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -40,7 +41,7 @@ private const val SHORTCUT_ID_CHECKLIST = "start_checklist"
  */
 suspend fun syncRunningTourShortcut(context: Context, vehicles: VehicleRepository, tours: TourRepository) {
     combine(vehicles.observeCurrentVehicle(), tours.observeTours()) { vehicle, allTours ->
-        allTours.firstOrNull { it.vehicleId == vehicle.id && it.endDate == null }?.id
+        allTours.runningTourOf(vehicle.id)?.id
     }.distinctUntilChanged().collectLatest { runningTourId ->
         if (runningTourId == null) {
             ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_RUNNING_TOUR))

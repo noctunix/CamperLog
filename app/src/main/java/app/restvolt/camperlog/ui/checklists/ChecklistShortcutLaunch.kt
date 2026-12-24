@@ -5,6 +5,7 @@ import app.restvolt.camperlog.domain.ChecklistTemplateRepository
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.isComplete
+import app.restvolt.camperlog.domain.runningTourOf
 import kotlinx.coroutines.flow.first
 
 /** Eine vom Shortcut geöffnete Checkliste mit ihrem Fahrzeug und, falls vorhanden, ihrer Tour. */
@@ -34,7 +35,7 @@ suspend fun openOrStartShortcutChecklist(
 ): ShortcutChecklist? {
     val template = templates.allTemplates().firstOrNull { it.id == templateId } ?: return null
     val vehicleId = vehicles.observeCurrentVehicle().first().id
-    val tourId = tours.observeTours().first().firstOrNull { it.vehicleId == vehicleId && it.endDate == null }?.id
+    val tourId = tours.observeTours().first().runningTourOf(vehicleId)?.id
     val scope = if (tourId != null) checklists.observeForTour(tourId) else checklists.observeForVehicleWithoutTour(vehicleId)
     val existing = scope.first().firstOrNull { it.title == template.name && !it.isComplete }
     val checklistId = existing?.id ?: startChecklistFromTemplate(template, vehicleId, tourId, templates, checklists, shortcutSettings)

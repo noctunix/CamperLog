@@ -21,6 +21,7 @@ import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.autoDetectedCountries
 import app.restvolt.camperlog.domain.completeTour
 import app.restvolt.camperlog.domain.overnightCount
+import app.restvolt.camperlog.domain.runningTourOf
 import app.restvolt.camperlog.domain.totalCosts
 import app.restvolt.camperlog.domain.tourCountries
 import app.restvolt.camperlog.ui.VehicleScopeSettings
@@ -151,7 +152,7 @@ class ToursViewModel(
             val nights = if (tour.endDate == null) tourStations.overnightCount() else tour.overnightStays
             tour.id to TourCardStats(nights = nights, costs = tour.totalCosts(tourStations))
         }
-        val runningTourId = tours.firstOrNull { it.vehicleId == current.id && it.endDate == null }?.id
+        val runningTourId = tours.runningTourOf(current.id)?.id
         VehicleFilter(tours, vehicleList, current.id, allVehicles, byTour.mapValues { it.value.size }, byTour, stats, runningTourId)
     }
 
