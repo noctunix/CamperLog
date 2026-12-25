@@ -64,6 +64,7 @@ import app.restvolt.camperlog.domain.AxleContribution
 import app.restvolt.camperlog.domain.AxleLoadSource
 import app.restvolt.camperlog.domain.AxleRelief
 import app.restvolt.camperlog.domain.LoadCategory
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadForecast
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadLimitCheck
@@ -141,6 +142,8 @@ fun LoadPlannerScreen(
     var tankSettingsKind by remember { mutableStateOf<LoadTankKind?>(null) }
     var showComparePicker by remember { mutableStateOf(false) }
     var compareWithProfileId by remember { mutableStateOf<Long?>(null) }
+    var showAddCheckWeighing by rememberSaveable { mutableStateOf(false) }
+    var editingCheckWeighing by remember { mutableStateOf<LoadCheckWeighing?>(null) }
 
     Scaffold(
         topBar = {
@@ -283,6 +286,16 @@ fun LoadPlannerScreen(
                         }
                     }
                 }
+                item(key = "check_weighings") {
+                    CheckWeighingsSection(
+                        weighings = plan.checkWeighings,
+                        canAdd = selectedProfileId != 0L,
+                        locale = locale,
+                        onAdd = { showAddCheckWeighing = true },
+                        onEdit = { editingCheckWeighing = it },
+                        onEditVehicle = { onEditVehicle(vehicle.id) },
+                    )
+                }
             }
         }
     }
@@ -342,6 +355,31 @@ fun LoadPlannerScreen(
             onSave = { item ->
                 viewModel.saveItem(item, state.selectedProfileId)
                 showAddItem = false
+            },
+        )
+    }
+    if (showAddCheckWeighing && vehicle != null) {
+        val profile = state.plan.profiles.firstOrNull { it.id == state.selectedProfileId }
+        if (profile != null) {
+            LoadCheckWeighingDialog(
+                original = null,
+                profileName = profile.name,
+                forecastTotalKg = state.forecast?.totalKg,
+                onDismiss = { showAddCheckWeighing = false },
+                onSave = { viewModel.saveCheckWeighing(it, original = null) },
+            )
+        }
+    }
+    editingCheckWeighing?.let { weighing ->
+        LoadCheckWeighingDialog(
+            original = weighing,
+            profileName = weighing.profileName,
+            forecastTotalKg = weighing.forecastTotalKg,
+            onDismiss = { editingCheckWeighing = null },
+            onSave = { viewModel.saveCheckWeighing(it, original = weighing) },
+            onDelete = {
+                viewModel.deleteCheckWeighing(weighing)
+                editingCheckWeighing = null
             },
         )
     }
@@ -433,6 +471,23 @@ fun LoadPlannerScreen(
             )
             LoadPlannerMessage.ChecklistStartFailed -> snackbar.showSnackbar(
                 message = resources.getString(R.string.checklist_start_failed),
+                withDismissAction = true,
+            )
+            is LoadPlannerMessage.CheckWeighingDeleted -> {
+                val result = snackbar.showSnackbar(
+                    message = resources.getString(R.string.load_check_deleted),
+                    actionLabel = resources.getString(R.string.action_undo),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) viewModel.restoreCheckWeighing(current.weighing)
+            }
+            LoadPlannerMessage.CheckWeighingSaveFailed -> snackbar.showSnackbar(
+                message = resources.getString(R.string.load_check_save_failed),
+                withDismissAction = true,
+            )
+            LoadPlannerMessage.CheckWeighingDeleteFailed -> snackbar.showSnackbar(
+                message = resources.getString(R.string.load_check_delete_failed),
                 withDismissAction = true,
             )
         }
@@ -953,7 +1008,7 @@ private fun tankErrorText(error: LoadTankSettingsError, field: LoadTankSettingsF
 }
 
 @Composable
-private fun SectionHeading(text: String) {
+internal fun SectionHeading(text: String) {
     Text(
         text,
         modifier = Modifier.semantics { heading() },
@@ -1021,7 +1076,7 @@ private fun LoadItemRow(item: LoadItem, active: Boolean, locale: Locale, onToggl
 }
 
 /** Signierte Masse in kg, gerundet auf ganze Kilogramm, z. B. `+124 kg` oder `-50 kg`. */
-private fun formatSignedKg(kg: Double, locale: Locale): String {
+internal fun formatSignedKg(kg: Double, locale: Locale): String {
     val rounded = kg.roundToInt()
     val sign = if (rounded > 0) "+" else ""
     return "$sign${formatKg(rounded, locale)}"

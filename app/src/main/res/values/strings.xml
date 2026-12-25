@@ -1704,6 +1704,27 @@
     <string name="load_compare_tanks_title">Different tank levels</string>
     <string name="load_compare_no_tank_differences">All tank levels are the same in both profiles.</string>
     <string name="load_compare_tank_difference">%1$s: %2$s in %3$s, %4$s in %5$s (%6$s)</string>
+    <string name="load_check_title">Check weighings</string>
+    <string name="load_check_hint">Weigh the loaded vehicle and compare the result with the forecast. The weighing in the vehicle data stays unchanged.</string>
+    <string name="load_check_empty">No check weighings yet.</string>
+    <string name="load_check_add">Record check weighing</string>
+    <string name="load_check_row_header">%1$s · %2$s</string>
+    <string name="load_check_value">%1$s: forecast %2$s · weighed %3$s · %4$s (%5$s %%)</string>
+    <string name="load_check_value_no_percent">%1$s: forecast %2$s · weighed %3$s · %4$s</string>
+    <string name="load_check_value_measured_only">%1$s: weighed %2$s</string>
+    <string name="load_check_large_deviation">Deviates significantly: check positions and weights, or record a new baseline weighing in the vehicle data.</string>
+    <string name="load_check_dialog_title_add">Record check weighing</string>
+    <string name="load_check_dialog_title_edit">Edit check weighing</string>
+    <string name="load_check_dialog_forecast">Forecast for %1$s: %2$s</string>
+    <string name="load_check_dialog_no_forecast">No forecast available for %1$s.</string>
+    <string name="load_check_dialog_weights_hint">Enter the total weight or both axle loads from the scale ticket.</string>
+    <string name="load_check_error_axle_missing">Enter the other axle load as well</string>
+    <string name="load_check_error_measurement_required">Enter the total weight or both axle loads</string>
+    <string name="load_check_error_date_future">Weighing date cannot be in the future</string>
+    <string name="load_check_delete_action">Delete check weighing</string>
+    <string name="load_check_deleted">Check weighing deleted</string>
+    <string name="load_check_save_failed">Could not save the check weighing</string>
+    <string name="load_check_delete_failed">Could not delete the check weighing</string>
 
     <!-- Widget -->
     <string name="widget_tour_label">Current tour</string>

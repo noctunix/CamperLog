@@ -4,6 +4,8 @@ import android.database.SQLException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.restvolt.camperlog.domain.ChecklistRepository
+import app.restvolt.camperlog.domain.LoadCheckWeighing
+import app.restvolt.camperlog.domain.LoadCheckWeighingInput
 import app.restvolt.camperlog.domain.LoadForecast
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
@@ -15,12 +17,15 @@ import app.restvolt.camperlog.domain.LoadTemplate
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.domain.applyTo
 import app.restvolt.camperlog.domain.activeItemsOf
 import app.restvolt.camperlog.domain.findOpenChecklist
 import app.restvolt.camperlog.domain.forecastLoad
 import app.restvolt.camperlog.domain.profileChecklist
 import app.restvolt.camperlog.domain.tankSettingsOrDefault
 import app.restvolt.camperlog.domain.toItem
+import app.restvolt.camperlog.domain.toNewWeighing
+import app.restvolt.camperlog.domain.validate
 import app.restvolt.camperlog.ui.checklists.checklistScopeOf
 import app.restvolt.camperlog.ui.checklists.observeInScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +61,12 @@ sealed interface LoadPlannerMessage {
     data object TemplatesAddFailed : LoadPlannerMessage
 
     data object ChecklistStartFailed : LoadPlannerMessage
+
+    data class CheckWeighingDeleted(val weighing: LoadCheckWeighing) : LoadPlannerMessage
+
+    data object CheckWeighingSaveFailed : LoadPlannerMessage
+
+    data object CheckWeighingDeleteFailed : LoadPlannerMessage
 }
 
 /** Die aus einem Profil gestartete oder wieder geöffnete Checkliste mit ihrem Fahrzeug und, falls vorhanden, ihrer Tour. */
@@ -260,6 +271,57 @@ class LoadPlannerViewModel(
     /** Stellt einen über [deleteItem] entfernten Gegenstand unverändert wieder her. */
     fun restoreItem(item: LoadItem) {
         viewModelScope.launch { loadPlans.restoreItem(item) }
+    }
+
+    /**
+     * Speichert eine Kontrollwiegung. Ohne [original] wird sie gegen das gewählte Profil erfasst und hält
+     * dessen aktuelle Prognose fest; mit [original] ändern sich nur Datum, gewogene Werte und Notiz. Die
+     * Grundwiegung des Fahrzeugs bleibt in jedem Fall unberührt. Ungültige Eingaben werden ignoriert;
+     * ein Speicherfehler wird als [LoadPlannerMessage.CheckWeighingSaveFailed] gemeldet.
+     *
+     * @param input die im Formular erfassten Werte
+     * @param original die bearbeitete Kontrollwiegung oder `null` für eine neue
+     */
+    fun saveCheckWeighing(input: LoadCheckWeighingInput, original: LoadCheckWeighing?) {
+        if (input.validate().isNotEmpty()) return
+        val state = uiState.value
+        val weighing = if (original != null) {
+            input.applyTo(original)
+        } else {
+            val vehicle = state.vehicle ?: return
+            val profile = state.plan.profiles.firstOrNull { it.id == state.selectedProfileId } ?: return
+            input.toNewWeighing(vehicle.id, profile, state.forecast)
+        }
+        viewModelScope.launch {
+            try {
+                loadPlans.saveCheckWeighing(weighing)
+            } catch (_: SQLException) {
+                _message.value = LoadPlannerMessage.CheckWeighingSaveFailed
+            }
+        }
+    }
+
+    /** Löscht [weighing] und bietet über [LoadPlannerMessage.CheckWeighingDeleted] das Rückgängigmachen an. */
+    fun deleteCheckWeighing(weighing: LoadCheckWeighing) {
+        viewModelScope.launch {
+            _message.value = try {
+                loadPlans.deleteCheckWeighing(weighing.id)
+                LoadPlannerMessage.CheckWeighingDeleted(weighing)
+            } catch (_: SQLException) {
+                LoadPlannerMessage.CheckWeighingDeleteFailed
+            }
+        }
+    }
+
+    /** Stellt eine über [deleteCheckWeighing] entfernte Kontrollwiegung unverändert wieder her. */
+    fun restoreCheckWeighing(weighing: LoadCheckWeighing) {
+        viewModelScope.launch {
+            try {
+                loadPlans.restoreCheckWeighing(weighing)
+            } catch (_: SQLException) {
+                _message.value = LoadPlannerMessage.CheckWeighingSaveFailed
+            }
+        }
     }
 
     /** Verwirft [shown], sofern inzwischen keine neuere Meldung vorliegt. */

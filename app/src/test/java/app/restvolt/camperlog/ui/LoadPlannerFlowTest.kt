@@ -7,12 +7,17 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import app.restvolt.camperlog.domain.LoadCategory
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadProfileItemState
@@ -27,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Abläufe des Beladungsplaners direkt auf [LoadPlannerScreen], nicht über den vollen
@@ -334,5 +340,59 @@ class LoadPlannerFlowTest {
         assertEquals("Standard", saved.title)
         assertEquals(listOf("Grill"), saved.items.map { it.text })
         assertEquals(Triple(saved.id, 1L, null), opened)
+    }
+
+    @Test
+    fun checkWeighingsSection_listsRecordsNewestFirstWithDeviation_andOffersAddingAndEditing() {
+        val vehicle = defaultVehicle(name = "Camper").copy(measuredFrontAxleKg = 1000, measuredRearAxleKg = 500, wheelbaseCm = 300)
+        val small = LoadCheckWeighing(
+            id = 1,
+            uuid = "w1",
+            vehicleId = 1,
+            profileId = 1,
+            profileName = "Standard",
+            weighedOn = LocalDate.of(2026, 6, 1),
+            measuredTotalKg = 1865,
+            forecastTotalKg = 1820.0,
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        )
+        val large = small.copy(
+            id = 2,
+            uuid = "w2",
+            weighedOn = LocalDate.of(2026, 6, 10),
+            measuredTotalKg = null,
+            measuredFrontAxleKg = 1000,
+            measuredRearAxleKg = 1210,
+            forecastFrontAxleKg = 900.0,
+        )
+        val loadPlans = FakeLoadPlanRepository(
+            profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")),
+            checkWeighings = listOf(small, large),
+        )
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
+        var editedVehicleId: Long? = null
+        compose.setContent {
+            CamperLogTheme {
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = { editedVehicleId = it }, onOpenChecklist = { _, _, _ -> })
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Kontrollwiegungen"))
+
+        compose.onNodeWithText("Kontrollwiegungen").assertExists()
+        compose.onNodeWithText("Kontrollwiegung eintragen").assertIsEnabled()
+        compose.onNodeWithText("Gesamtgewicht: Prognose 1.820 kg \u00b7 gewogen 1.865 kg \u00b7 +45 kg (+2,5 %)").assertExists()
+        compose.onNodeWithText("Gesamtgewicht: Prognose 1.820 kg \u00b7 gewogen 2.210 kg \u00b7 +390 kg (+21,4 %)").assertExists()
+        compose.onNodeWithText("Vorderachse: Prognose 900 kg \u00b7 gewogen 1.000 kg \u00b7 +100 kg (+11,1 %)").assertExists()
+        compose.onNodeWithText("Hinterachse: gewogen 1.210 kg").assertExists()
+        compose.onNodeWithText("10.06.2026 \u00b7 Standard")
+            .assert(SemanticsMatcher("öffnet die Kontrollwiegung") { it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == "Kontrollwiegung bearbeiten" })
+        compose.onNodeWithText("Weicht deutlich ab", substring = true).assertExists()
+
+        compose.onNodeWithText("Fahrzeug bearbeiten").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(1L, editedVehicleId)
     }
 }
