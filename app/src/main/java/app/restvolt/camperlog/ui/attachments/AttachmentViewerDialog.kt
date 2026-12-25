@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -168,6 +170,10 @@ private fun ZoomableImage(file: File) {
     }
 }
 
+/** Der Betrachter ist immer schwarz hinterlegt; Themenfarben wären im hellen Thema dunkel darauf. */
+private val ViewerContentColor = Color.White
+private val ViewerMutedColor = Color(0xFFB3B3B3)
+
 /** Standortübernahme und Bildunterschrift unter dem Bild; die Pfeile sind die Tastenalternative zum Wischen im Pager. */
 @Composable
 private fun ViewerFooter(
@@ -206,7 +212,10 @@ private fun ViewerFooter(
             }
         }
         if (stopLocation != null && attachment.latitude == null) {
-            TextButton(onClick = { onUseLocation(stopLocation.first, stopLocation.second) }) {
+            TextButton(
+                onClick = { onUseLocation(stopLocation.first, stopLocation.second) },
+                colors = ButtonDefaults.textButtonColors(contentColor = ViewerContentColor),
+            ) {
                 Text(stringResource(R.string.attachment_use_stop_location))
             }
         }
@@ -216,6 +225,15 @@ private fun ViewerFooter(
             onValueChange = { caption = it },
             label = { Text(stringResource(R.string.attachment_caption_label)) },
             singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = ViewerContentColor,
+                unfocusedTextColor = ViewerContentColor,
+                cursorColor = ViewerContentColor,
+                focusedBorderColor = ViewerContentColor,
+                unfocusedBorderColor = ViewerMutedColor,
+                focusedLabelColor = ViewerContentColor,
+                unfocusedLabelColor = ViewerMutedColor,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { state -> if (!state.isFocused && caption != attachment.caption) onCaptionChange(caption) },
