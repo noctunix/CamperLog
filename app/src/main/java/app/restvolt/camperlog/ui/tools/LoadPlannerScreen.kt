@@ -84,6 +84,7 @@ import app.restvolt.camperlog.domain.MIN_LOAD_POSITION_CM
 import app.restvolt.camperlog.domain.MAX_LOAD_POSITION_CM
 import app.restvolt.camperlog.domain.MIN_LOAD_TANK_DENSITY_GRAMS_PER_LITRE
 import app.restvolt.camperlog.domain.Vehicle
+import app.restvolt.camperlog.domain.activeItemsOf
 import app.restvolt.camperlog.domain.axleContributions
 import app.restvolt.camperlog.domain.axleRelief
 import app.restvolt.camperlog.domain.capacityDlOf
@@ -116,6 +117,7 @@ fun LoadPlannerScreen(
     viewModel: LoadPlannerViewModel,
     onBack: () -> Unit,
     onEditVehicle: (Long) -> Unit,
+    onOpenChecklist: (checklistId: Long, vehicleId: Long, tourId: Long?) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val vehicle = state.vehicle
@@ -171,6 +173,7 @@ fun LoadPlannerScreen(
             val relief = remember(vehicle, plan, selectedProfileId, state.forecast) {
                 state.forecast?.let { axleRelief(vehicle, it, axleContributions(vehicle, plan, selectedProfileId)) }
             }
+            val hasActiveItems = remember(plan, selectedProfileId) { plan.activeItemsOf(selectedProfileId).isNotEmpty() }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -191,6 +194,10 @@ fun LoadPlannerScreen(
                         onDuplicate = { duplicatingProfile = it },
                         onDelete = { confirmDeleteProfile = it },
                         onCompare = { showComparePicker = true },
+                        canStartChecklist = hasActiveItems,
+                        onStartChecklist = { profile ->
+                            viewModel.startChecklist(profile) { NumberFormat.getIntegerInstance(locale).format(it) }
+                        },
                     )
                 }
                 state.forecast?.let { forecast ->
@@ -393,6 +400,13 @@ fun LoadPlannerScreen(
         )
     }
 
+    val startedChecklist by viewModel.startedChecklist.collectAsStateWithLifecycle()
+    LaunchedEffect(startedChecklist) {
+        val started = startedChecklist ?: return@LaunchedEffect
+        onOpenChecklist(started.checklistId, started.vehicleId, started.tourId)
+        viewModel.onChecklistStartHandled()
+    }
+
     val message by viewModel.message.collectAsStateWithLifecycle()
     LaunchedEffect(message) {
         val current = message ?: return@LaunchedEffect
@@ -415,6 +429,10 @@ fun LoadPlannerScreen(
                 message = resources.getString(R.string.load_templates_add_failed),
                 withDismissAction = true,
             )
+            LoadPlannerMessage.ChecklistStartFailed -> snackbar.showSnackbar(
+                message = resources.getString(R.string.checklist_start_failed),
+                withDismissAction = true,
+            )
         }
         viewModel.onMessageShown(current)
     }
@@ -430,6 +448,8 @@ private fun ProfileChipsRow(
     onDuplicate: (LoadProfile) -> Unit,
     onDelete: (LoadProfile) -> Unit,
     onCompare: () -> Unit,
+    canStartChecklist: Boolean,
+    onStartChecklist: (LoadProfile) -> Unit,
 ) {
     val selected = profiles.firstOrNull { it.id == selectedProfileId }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -448,6 +468,11 @@ private fun ProfileChipsRow(
                 if (selected != null) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.load_profile_rename)) }, onClick = { menuExpanded = false; onRename(selected) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.load_profile_duplicate)) }, onClick = { menuExpanded = false; onDuplicate(selected) })
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.load_profile_start_checklist)) },
+                        enabled = canStartChecklist,
+                        onClick = { menuExpanded = false; onStartChecklist(selected) },
+                    )
                     if (profiles.size > 1) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.load_profile_delete)) }, onClick = { menuExpanded = false; onDelete(selected) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.load_profile_compare)) }, onClick = { menuExpanded = false; onCompare() })

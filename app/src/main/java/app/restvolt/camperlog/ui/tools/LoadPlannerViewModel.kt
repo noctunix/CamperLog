@@ -3,6 +3,7 @@ package app.restvolt.camperlog.ui.tools
 import android.database.SQLException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.restvolt.camperlog.domain.ChecklistRepository
 import app.restvolt.camperlog.domain.LoadForecast
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
@@ -11,11 +12,17 @@ import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
 import app.restvolt.camperlog.domain.LoadTemplate
+import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.VehicleRepository
+import app.restvolt.camperlog.domain.activeItemsOf
+import app.restvolt.camperlog.domain.findOpenChecklist
 import app.restvolt.camperlog.domain.forecastLoad
+import app.restvolt.camperlog.domain.profileChecklist
 import app.restvolt.camperlog.domain.tankSettingsOrDefault
 import app.restvolt.camperlog.domain.toItem
+import app.restvolt.camperlog.ui.checklists.checklistScopeOf
+import app.restvolt.camperlog.ui.checklists.observeInScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +30,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -46,7 +54,12 @@ sealed interface LoadPlannerMessage {
     data class TemplatesAdded(val count: Int) : LoadPlannerMessage
 
     data object TemplatesAddFailed : LoadPlannerMessage
+
+    data object ChecklistStartFailed : LoadPlannerMessage
 }
+
+/** Die aus einem Profil gestartete oder wieder geöffnete Checkliste mit ihrem Fahrzeug und, falls vorhanden, ihrer Tour. */
+data class StartedProfileChecklist(val checklistId: Long, val vehicleId: Long, val tourId: Long?)
 
 /**
  * Hält den Beladungsplan des betrachteten Fahrzeugs aktuell. Ohne [requestedVehicleId] gilt das
@@ -55,6 +68,8 @@ sealed interface LoadPlannerMessage {
 class LoadPlannerViewModel(
     private val vehicles: VehicleRepository,
     private val loadPlans: LoadPlanRepository,
+    private val checklists: ChecklistRepository,
+    private val tours: TourRepository,
     private val requestedVehicleId: Long?,
 ) : ViewModel() {
 
@@ -82,6 +97,11 @@ class LoadPlannerViewModel(
 
     /** Einmalige Rückmeldung für die Snackbar; nach der Anzeige [onMessageShown] aufrufen. */
     val message: StateFlow<LoadPlannerMessage?> = _message.asStateFlow()
+
+    private val _startedChecklist = MutableStateFlow<StartedProfileChecklist?>(null)
+
+    /** Die gerade aus einem Profil geöffnete Checkliste, bis [onChecklistStartHandled] aufgerufen wird; löst das Öffnen aus. */
+    val startedChecklist: StateFlow<StartedProfileChecklist?> = _startedChecklist.asStateFlow()
 
     /** Legt beim ersten Öffnen ein Profil mit [defaultName] an, falls das Fahrzeug [vehicleId] noch keines hat. */
     fun ensureProfile(vehicleId: Long, defaultName: String) {
@@ -125,6 +145,35 @@ class LoadPlannerViewModel(
             loadPlans.deleteProfile(profile.id)
             selectProfile(profile.vehicleId, remaining.first().id)
         }
+    }
+
+    /**
+     * Startet die aktiven Gegenstände von [profile] als Checkliste mit dem Profilnamen als Titel, in der
+     * laufenden Tour des Fahrzeugs, sonst ohne Tour. Eine begonnene, noch nicht erledigte Checkliste mit
+     * diesem Titel in diesem Umfang wird stattdessen wieder geöffnet. Ohne aktive Gegenstände geschieht
+     * nichts; ein Speicherfehler wird als [LoadPlannerMessage.ChecklistStartFailed] gemeldet.
+     *
+     * @param profile das Profil, das als Checkliste gestartet wird
+     * @param formatQuantity formatiert eine Stückzahl größer als 1 in der Gerätesprache
+     */
+    fun startChecklist(profile: LoadProfile, formatQuantity: (Int) -> String) {
+        val plan = uiState.value.plan
+        if (plan.activeItemsOf(profile.id).isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val scope = tours.observeTours().first().checklistScopeOf(profile.vehicleId)
+                val checklistId = checklists.observeInScope(scope).first().findOpenChecklist(profile.name)?.id
+                    ?: checklists.save(profileChecklist(plan, profile.id, scope.vehicleId, scope.tourId, profile.name, formatQuantity))
+                _startedChecklist.value = StartedProfileChecklist(checklistId, scope.vehicleId, scope.tourId)
+            } catch (_: SQLException) {
+                _message.value = LoadPlannerMessage.ChecklistStartFailed
+            }
+        }
+    }
+
+    /** [startedChecklist] wurde übernommen und soll nicht erneut ausgelöst werden. */
+    fun onChecklistStartHandled() {
+        _startedChecklist.value = null
     }
 
     /** Setzt, ob [item] im Profil [profileId] aktiv ist. */

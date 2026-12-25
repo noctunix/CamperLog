@@ -3,6 +3,7 @@ package app.restvolt.camperlog.ui.checklists
 import app.restvolt.camperlog.domain.Checklist
 import app.restvolt.camperlog.domain.ChecklistRepository
 import app.restvolt.camperlog.domain.ChecklistTemplateRepository
+import app.restvolt.camperlog.domain.Tour
 import app.restvolt.camperlog.domain.TourRepository
 import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.findOpenChecklist
@@ -19,6 +20,14 @@ data class ShortcutChecklist(val checklistId: Long, val vehicleId: Long, val tou
 data class ChecklistScope(val vehicleId: Long, val tourId: Long?)
 
 /**
+ * Der Umfang für [vehicleId]: seine laufende Tour, sonst ohne Tour.
+ *
+ * @param vehicleId das Fahrzeug, dessen Checklisten gemeint sind
+ * @return Fahrzeug und dessen laufende Tour, sofern es eine gibt
+ */
+fun List<Tour>.checklistScopeOf(vehicleId: Long): ChecklistScope = ChecklistScope(vehicleId, runningTourOf(vehicleId)?.id)
+
+/**
  * Beobachtet den Umfang, in dem Checklisten des aktuellen Fahrzeugs gestartet und gesucht werden.
  *
  * @param vehicles liefert das aktuelle Fahrzeug
@@ -27,7 +36,7 @@ data class ChecklistScope(val vehicleId: Long, val tourId: Long?)
  */
 fun observeChecklistScope(vehicles: VehicleRepository, tours: TourRepository): Flow<ChecklistScope> =
     combine(vehicles.observeCurrentVehicle(), tours.observeTours()) { vehicle, allTours ->
-        ChecklistScope(vehicle.id, allTours.runningTourOf(vehicle.id)?.id)
+        allTours.checklistScopeOf(vehicle.id)
     }.distinctUntilChanged()
 
 /**

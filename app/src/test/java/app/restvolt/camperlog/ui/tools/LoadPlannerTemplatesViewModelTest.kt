@@ -5,7 +5,9 @@ import app.restvolt.camperlog.domain.LOAD_TEMPLATES
 import app.restvolt.camperlog.domain.LoadCategory
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadTemplate
+import app.restvolt.camperlog.ui.FakeChecklistRepository
 import app.restvolt.camperlog.ui.FakeLoadPlanRepository
+import app.restvolt.camperlog.ui.FakeTourRepository
 import app.restvolt.camperlog.ui.FakeVehicleRepository
 import app.restvolt.camperlog.ui.defaultVehicle
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +54,7 @@ class LoadPlannerTemplatesViewModelTest {
     @Test
     fun addTemplates_createsItemsWithCategoryMassAndDefaultsFromTheTemplates() = runTest(dispatcher) {
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(profile))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
         val awning = template("awning")
         val grill = template("grill")
@@ -72,7 +74,7 @@ class LoadPlannerTemplatesViewModelTest {
     @Test
     fun addTemplates_activatesOnlyTheNotWeighedItemsInTheCurrentProfile() = runTest(dispatcher) {
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(profile))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
         val otherProfileId = loadPlans.saveProfile(LoadProfile(vehicleId = 1, name = "Langreise"))
         val awning = template("awning")
@@ -93,7 +95,7 @@ class LoadPlannerTemplatesViewModelTest {
     @Test
     fun addTemplates_writesAllItemsInASingleRepositoryCall() = runTest(dispatcher) {
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(profile))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
         val picked = LOAD_TEMPLATES.take(5)
 
@@ -106,7 +108,7 @@ class LoadPlannerTemplatesViewModelTest {
     @Test
     fun addTemplates_withoutEntriesDoesNothing() = runTest(dispatcher) {
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(profile))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.addTemplates(1, emptyList(), emptyMap(), currentProfileId = 1)
@@ -118,7 +120,7 @@ class LoadPlannerTemplatesViewModelTest {
     @Test
     fun addTemplates_reportsADatabaseFailureAndKeepsThePlanUnchanged() = runTest(dispatcher) {
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(profile), addItemsFailure = SQLException("disk full"))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle())), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
         val grill = template("grill")
 

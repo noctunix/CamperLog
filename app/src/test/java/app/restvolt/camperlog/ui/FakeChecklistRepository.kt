@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.ui
 
+import android.database.sqlite.SQLiteException
 import app.restvolt.camperlog.domain.Checklist
 import app.restvolt.camperlog.domain.ChecklistRepository
 import kotlinx.coroutines.flow.Flow
@@ -26,13 +27,19 @@ class FakeChecklistRepository(initial: List<Checklist> = emptyList()) : Checklis
 
     override suspend fun allChecklists(): List<Checklist> = state.value
 
-    override suspend fun save(checklist: Checklist): Long = if (checklist.id == 0L) {
-        val id = nextId++
-        state.value += checklist.copy(id = id)
-        id
-    } else {
-        state.value = state.value.map { if (it.id == checklist.id) checklist else it }
-        checklist.id
+    /** Simuliert eine volle oder defekte Datenbank: [save] wirft dann eine [SQLiteException]. */
+    var failSaves = false
+
+    override suspend fun save(checklist: Checklist): Long {
+        if (failSaves) throw SQLiteException("simulierter Schreibfehler")
+        return if (checklist.id == 0L) {
+            val id = nextId++
+            state.value += checklist.copy(id = id)
+            id
+        } else {
+            state.value = state.value.map { if (it.id == checklist.id) checklist else it }
+            checklist.id
+        }
     }
 
     override suspend fun setItemChecked(checklistId: Long, position: Int, text: String, checked: Boolean): Boolean {

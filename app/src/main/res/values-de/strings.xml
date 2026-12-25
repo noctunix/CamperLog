@@ -1679,6 +1679,7 @@
     <string name="load_side_view_placing_hint">Tippe auf das Fahrzeug, um %1$s zu platzieren.</string>
     <string name="load_side_view_marker_description">%1$s, %2$s</string>
     <string name="load_profile_compare">Vergleichen mit…</string>
+    <string name="load_profile_start_checklist">Als Checkliste starten</string>
     <string name="load_compare_picker_title">Vergleichen mit</string>
     <string name="load_compare_title">Vergleich: %1$s vs. %2$s</string>
     <string name="load_compare_total">Gesamtgewicht</string>

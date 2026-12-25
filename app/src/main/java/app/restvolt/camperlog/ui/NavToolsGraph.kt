@@ -59,9 +59,18 @@ internal fun NavGraphBuilder.toolsGraph(
     composable<LoadPlannerRoute> { entry ->
         val route = entry.toRoute<LoadPlannerRoute>()
         LoadPlannerScreen(
-            viewModel = viewModel { LoadPlannerViewModel(vehicles, loadPlans, route.vehicleId) },
+            viewModel = viewModel { LoadPlannerViewModel(vehicles, loadPlans, checklists, repository, route.vehicleId) },
             onBack = { navController.popFrom(entry) },
             onEditVehicle = { vehicleId -> navController.navigate(VehicleEditRoute(vehicleId)) },
+            onOpenChecklist = { checklistId, vehicleId, tourId ->
+                if (tourId != null) {
+                    navController.navigate(DetailRoute(tourId))
+                    navController.navigate(ChecklistRoute(checklistId = checklistId, tourId = tourId))
+                } else {
+                    navController.navigate(VehicleChecklistsRoute(vehicleId))
+                    navController.navigate(ChecklistRoute(checklistId = checklistId, vehicleId = vehicleId))
+                }
+            },
         )
     }
 }

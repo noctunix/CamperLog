@@ -5,7 +5,9 @@ import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
+import app.restvolt.camperlog.ui.FakeChecklistRepository
 import app.restvolt.camperlog.ui.FakeLoadPlanRepository
+import app.restvolt.camperlog.ui.FakeTourRepository
 import app.restvolt.camperlog.ui.FakeVehicleRepository
 import app.restvolt.camperlog.ui.defaultVehicle
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +53,7 @@ class LoadPlannerViewModelTest {
     fun ensureProfile_createsADefaultProfileOnOpen() = runTest(dispatcher) {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val loadPlans = FakeLoadPlanRepository()
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.ensureProfile(1, "Standard")
@@ -66,7 +68,7 @@ class LoadPlannerViewModelTest {
     fun savingANewNotWeighedItem_activatesItOnlyInTheCurrentProfile() = runTest(dispatcher) {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
         val otherProfileId = loadPlans.saveProfile(LoadProfile(vehicleId = 1, name = "Langreise"))
 
@@ -83,7 +85,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val item = newItem(id = 5, name = "Kiste", massGrams = 20_000, quantity = 1, positionCm = 100, inWeighing = false)
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         val before = viewModel.uiState.value.forecast?.totalKg
@@ -103,7 +105,7 @@ class LoadPlannerViewModelTest {
         val profile = LoadProfile(id = 1, vehicleId = 1, name = "Standard")
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(profile))
         loadPlans.setItemActive(1, 5, true)
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.duplicateProfile(profile, "Standard (copy)")
@@ -119,7 +121,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val profile = LoadProfile(id = 1, vehicleId = 1, name = "Standard")
         val loadPlans = FakeLoadPlanRepository(profiles = listOf(profile))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.deleteProfile(profile)
@@ -132,7 +134,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val item = newItem(id = 5, name = "Kiste")
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.deleteItem(item)
@@ -148,7 +150,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val item = newItem(id = 5, name = "Grill", positionCm = 100, inWeighing = false)
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.setItemPosition(item.id, 200)
@@ -162,7 +164,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val item = newItem(id = 5, name = "Grill", positionCm = null, inWeighing = false)
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.setItemPosition(item.id, 300)
@@ -176,7 +178,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle()))
         val item = newItem(id = 5, name = "Grill", positionCm = 100, inWeighing = false)
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
         loadPlans.saveItem(item.copy(name = "Gasgrill"))
 
@@ -192,7 +194,7 @@ class LoadPlannerViewModelTest {
         val vehicles = FakeVehicleRepository(listOf(weighedVehicle().copy(fuelTankDl = 800)))
         val settings = LoadTankSettings(vehicleId = 1, kind = LoadTankKind.FUEL, positionCm = 100, densityGramsPerLitre = 835, weighingLevelDl = 400)
         val loadPlans = FakeLoadPlanRepository(tankSettings = listOf(settings), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(vehicles, loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         collect(viewModel.uiState)
 
         viewModel.setTankPosition(LoadTankKind.FUEL, 250)

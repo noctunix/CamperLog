@@ -19,6 +19,8 @@ import app.restvolt.camperlog.domain.LoadProfileItemState
 import app.restvolt.camperlog.ui.theme.CamperLogTheme
 import app.restvolt.camperlog.ui.tools.LoadPlannerScreen
 import app.restvolt.camperlog.ui.tools.LoadPlannerViewModel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,13 +60,14 @@ class LoadPlannerFlowTest {
             updatedAt = Instant.EPOCH,
         )
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         compose.setContent {
             CamperLogTheme {
                 LoadPlannerScreen(
                     viewModel = viewModel,
                     onBack = {},
                     onEditVehicle = {},
+                    onOpenChecklist = { _, _, _ -> },
                 )
             }
         }
@@ -105,10 +108,10 @@ class LoadPlannerFlowTest {
             updatedAt = Instant.EPOCH,
         )
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         compose.setContent {
             CamperLogTheme {
-                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = { _, _, _ -> })
             }
         }
         compose.waitForIdle()
@@ -145,10 +148,10 @@ class LoadPlannerFlowTest {
             profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")),
             itemStates = listOf(LoadProfileItemState(profileId = 1, itemId = 5, active = true)),
         )
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         compose.setContent {
             CamperLogTheme {
-                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = { _, _, _ -> })
             }
         }
         compose.waitForIdle()
@@ -159,10 +162,10 @@ class LoadPlannerFlowTest {
     @Test
     fun emptyPlan_offersTemplates_andAddingTwoShowsThemWithTheirTypicalMasses() {
         val loadPlans = FakeLoadPlanRepository()
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         compose.setContent {
             CamperLogTheme {
-                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = { _, _, _ -> })
             }
         }
         compose.waitForIdle()
@@ -198,10 +201,10 @@ class LoadPlannerFlowTest {
             updatedAt = Instant.EPOCH,
         )
         val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         compose.setContent {
             CamperLogTheme {
-                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = { _, _, _ -> })
             }
         }
         compose.waitForIdle()
@@ -240,10 +243,10 @@ class LoadPlannerFlowTest {
                 LoadProfileItemState(profileId = 1, itemId = 6, active = true),
             ),
         )
-        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, requestedVehicleId = null)
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
         compose.setContent {
             CamperLogTheme {
-                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = { _, _, _ -> })
             }
         }
         compose.waitForIdle()
@@ -271,5 +274,65 @@ class LoadPlannerFlowTest {
 
         compose.onNodeWithText("Hinterachse entlasten").assertDoesNotExist()
         compose.onNodeWithText("Vorderachse entlasten").assertDoesNotExist()
+    }
+
+    private fun setChecklistContent(
+        itemInWeighing: Boolean,
+        checklists: FakeChecklistRepository,
+        onOpenChecklist: (Long, Long, Long?) -> Unit,
+    ) {
+        val item = LoadItem(
+            id = 5,
+            vehicleId = 1,
+            name = "Grill",
+            category = LoadCategory.EQUIPMENT,
+            massGrams = 8_000,
+            inWeighing = itemInWeighing,
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        )
+        val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
+        val viewModel = LoadPlannerViewModel(
+            FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))),
+            loadPlans,
+            checklists,
+            FakeTourRepository(),
+            requestedVehicleId = null,
+        )
+        compose.setContent {
+            CamperLogTheme {
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = onOpenChecklist)
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Profilaktionen").performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun startAsChecklist_isDisabledWhenTheProfileHasNoActiveItems() {
+        var opened: Long? = null
+        val checklists = FakeChecklistRepository()
+        setChecklistContent(itemInWeighing = false, checklists = checklists, onOpenChecklist = { id, _, _ -> opened = id })
+
+        compose.onNodeWithText("Als Checkliste starten").assertIsNotEnabled()
+
+        assertNull(opened)
+        assertEquals(0, checklists.checklists.size)
+    }
+
+    @Test
+    fun startAsChecklist_savesTheActiveItemsAndOpensTheNewChecklist() {
+        var opened: Triple<Long, Long, Long?>? = null
+        val checklists = FakeChecklistRepository()
+        setChecklistContent(itemInWeighing = true, checklists = checklists, onOpenChecklist = { id, vehicleId, tourId -> opened = Triple(id, vehicleId, tourId) })
+
+        compose.onNodeWithText("Als Checkliste starten").assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        val saved = checklists.checklists.single()
+        assertEquals("Standard", saved.title)
+        assertEquals(listOf("Grill"), saved.items.map { it.text })
+        assertEquals(Triple(saved.id, 1L, null), opened)
     }
 }
