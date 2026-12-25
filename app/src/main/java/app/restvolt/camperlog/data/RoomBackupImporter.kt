@@ -45,7 +45,7 @@ class RoomBackupImporter(
     private val paymentMethods: PaymentMethodRepository? = null,
 ) : BackupImporter {
 
-    override suspend fun import(backup: Backup, mode: ImportMode): ImportResult = database.withTransaction {
+    override suspend fun import(backup: Backup, mode: ImportMode, availableAttachmentFiles: Set<String>): ImportResult = database.withTransaction {
         val now = clock.instant()
         val today = LocalDate.now(clock)
         val vehicleDao = database.vehicleDao()
@@ -561,16 +561,21 @@ class RoomBackupImporter(
                         addedAttachments++
                     }
                     attachment.updatedAt.toEpochMilli() > existing.updatedAtMillis -> {
-                        attachmentDao.updateFromBackup(
-                            existing.id,
-                            attachment.caption,
-                            attachment.latitude,
-                            attachment.longitude,
-                            attachment.sizeBytes,
-                            attachment.updatedAt.toEpochMilli(),
-                        )
-                        importedAttachmentFileNames += attachment.fileName
-                        updatedAttachments++
+                        val withFile = attachment.fileName in availableAttachmentFiles
+                        // Die Koordinaten stehen auch im EXIF der Datei und dürfen sich nur mit ihr ändern.
+                        val sameLocation = attachment.latitude == existing.latitude && attachment.longitude == existing.longitude
+                        if (withFile || sameLocation) {
+                            attachmentDao.updateFromBackup(
+                                existing.id,
+                                attachment.caption,
+                                attachment.latitude,
+                                attachment.longitude,
+                                attachment.sizeBytes.takeIf { withFile },
+                                attachment.updatedAt.toEpochMilli(),
+                            )
+                            if (withFile) importedAttachmentFileNames += attachment.fileName
+                            updatedAttachments++
+                        }
                     }
                 }
             }

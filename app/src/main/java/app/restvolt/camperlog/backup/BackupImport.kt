@@ -5,7 +5,8 @@ enum class ImportMode {
     /**
      * Touren, Fahrzeuge und Reparaturen werden über ihre UUID abgeglichen: Neue werden angelegt,
      * vorhandene nur ersetzt, wenn die Sicherung eine neuere Fassung enthält; das gilt auch für
-     * Anhänge (Beschriftung, Koordinaten und Datei). Bordbuch-Einträge sind unveränderlich und
+     * Anhänge, deren Koordinaten und Größe sich aber nur zusammen mit ihrer Datei ändern (ohne Datei
+     * in der Sicherung wird bei geänderten Koordinaten nichts übernommen). Bordbuch-Einträge sind unveränderlich und
      * werden nur angelegt, wenn ihre UUID noch unbekannt ist. Kurse werden
      * nach Kursdatum übernommen. Die Hauptwährung und das aktuelle Fahrzeug bleiben.
      */
@@ -23,8 +24,9 @@ enum class ImportMode {
  * gleich alt war. Bordbuch-Einträge sind unveränderlich, daher gibt es für sie keine Zählung
  * aktualisierter oder unveränderter Einträge. [addedStations] zählt auch die aus alten
  * Stellplatz-Feldern abgeleiteten Übernachtungs-Stationen. [importedAttachmentFileNames] sind die
- * Dateinamen der neu angelegten oder aktualisierten Anhänge; nur deren Dateien aus einer
- * ZIP-Sicherung gehören an ihren endgültigen Platz.
+ * Dateinamen der neu angelegten oder samt Datei aktualisierten Anhänge; nur deren Dateien aus einer
+ * ZIP-Sicherung gehören an ihren endgültigen Platz. [updatedAttachments] zählt auch Anhänge, bei denen
+ * nur Beschriftung und Änderungszeit übernommen wurden, weil die Datei fehlte und die Koordinaten gleich waren.
  */
 data class ImportResult(
     val addedTours: Int,
@@ -66,5 +68,14 @@ data class ImportResult(
 
 /** Spielt eine geprüfte Sicherung ein, vollständig oder gar nicht. */
 fun interface BackupImporter {
-    suspend fun import(backup: Backup, mode: ImportMode): ImportResult
+    /**
+     * Spielt [backup] im Modus [mode] ein.
+     *
+     * @param backup geprüfte Sicherung
+     * @param mode Verrechnung mit den vorhandenen Daten
+     * @param availableAttachmentFiles Dateinamen der Anhangsdateien, die der Aufrufer nach dem Import
+     *   an ihren Platz verschieben kann; leer bei einer Sicherung ohne Dateien
+     * @return Zählung und die Dateinamen, deren Dateien zu übernehmen sind
+     */
+    suspend fun import(backup: Backup, mode: ImportMode, availableAttachmentFiles: Set<String>): ImportResult
 }

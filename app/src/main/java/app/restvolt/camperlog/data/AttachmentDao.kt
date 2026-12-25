@@ -49,15 +49,15 @@ interface AttachmentDao {
     @Query("DELETE FROM attachments")
     suspend fun deleteAll()
 
-    /** Übernimmt die änderbaren Felder einer neueren Fassung aus einer Sicherung in den Anhang [id]. */
+    /** Übernimmt die änderbaren Felder einer neueren Fassung aus einer Sicherung in den Anhang [id]; [sizeBytes] `null` lässt die gespeicherte Größe unverändert. */
     @Query(
         "UPDATE attachments SET caption = :caption, latitude = :latitude, longitude = :longitude, " +
-            "size_bytes = :sizeBytes, updated_at = :updatedAtMillis WHERE id = :id",
+            "size_bytes = COALESCE(:sizeBytes, size_bytes), updated_at = :updatedAtMillis WHERE id = :id",
     )
-    suspend fun updateFromBackup(id: Long, caption: String, latitude: Double?, longitude: Double?, sizeBytes: Long, updatedAtMillis: Long)
+    suspend fun updateFromBackup(id: Long, caption: String, latitude: Double?, longitude: Double?, sizeBytes: Long?, updatedAtMillis: Long)
 
-    /** id und Änderungszeit aller gespeicherten Anhänge nach UUID, für den Abgleich beim Import. */
-    @Query("SELECT uuid, id, updated_at FROM attachments")
+    /** id, Änderungszeit und Koordinaten aller gespeicherten Anhänge nach UUID, für den Abgleich beim Import. */
+    @Query("SELECT uuid, id, updated_at, latitude, longitude FROM attachments")
     suspend fun getVersions(): List<AttachmentVersionRow>
 
     @Query("SELECT file_name FROM attachments")
@@ -69,4 +69,6 @@ data class AttachmentVersionRow(
     val uuid: String,
     val id: Long,
     @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
+    val latitude: Double?,
+    val longitude: Double?,
 )

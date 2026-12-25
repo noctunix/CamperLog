@@ -103,6 +103,9 @@ class RoomBackupImporterTest {
     private fun checklistTemplateUuid(n: Int) = "60000000-0000-4000-8000-%012d".format(n)
     private fun checklistUuid(n: Int) = "70000000-0000-4000-8000-%012d".format(n)
     private fun homeLocationUuid(n: Int) = "80000000-0000-4000-8000-%012d".format(n)
+    /** Import ohne Anhangsdateien, wie bei einer reinen JSON-Sicherung. */
+    private suspend fun RoomBackupImporter.import(backup: Backup, mode: ImportMode) = import(backup, mode, emptySet())
+
     private fun attachmentUuid(n: Int) = "b0000000-0000-4000-8000-%012d".format(n)
 
     private fun tour(n: Int, destination: String = "Ziel $n", updatedAt: String = "2026-07-10T10:00:00Z") = Tour(
@@ -710,13 +713,14 @@ class RoomBackupImporterTest {
         latitude: Double? = null,
         longitude: Double? = null,
         updatedAt: String = "2026-07-01T10:00:00Z",
+        sizeBytes: Long = 1000L + n,
     ) = Attachment(
         uuid = attachmentUuid(n),
         ownerType = AttachmentOwnerType.STATION,
         ownerId = 0,
         fileName = "aaaaaaaa-bbbb-4ccc-8ddd-%012d.jpg".format(n),
         mimeType = "image/jpeg",
-        sizeBytes = 1000L + n,
+        sizeBytes = sizeBytes,
         width = 800,
         height = 600,
         latitude = latitude,
@@ -749,15 +753,15 @@ class RoomBackupImporterTest {
         val stationId = seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z"))
         val before = storedAttachments().single()
 
-        val result = importer.import(
-            attachmentBackup(stationAttachment(1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z")),
-            ImportMode.MERGE,
-        )
+        val incoming = stationAttachment(1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222)
+
+        val result = importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
 
         assertEquals(1, result.updatedAttachments)
         assertEquals(0, result.addedAttachments)
-        assertEquals(setOf(stationAttachment(1).fileName), result.importedAttachmentFileNames)
+        assertEquals(setOf(incoming.fileName), result.importedAttachmentFileNames)
         val after = storedAttachments().single()
+        assertEquals(2222L, after.sizeBytes)
         assertEquals("Neu", after.caption)
         assertEquals(47.5, after.latitude)
         assertEquals(11.0, after.longitude)
@@ -775,12 +779,70 @@ class RoomBackupImporterTest {
             stationAttachment(1, caption = "Alt", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-10T10:00:00Z"),
         )
 
-        importer.import(attachmentBackup(stationAttachment(1, caption = "", updatedAt = "2026-07-15T10:00:00Z")), ImportMode.MERGE)
+        val incoming = stationAttachment(1, caption = "", updatedAt = "2026-07-15T10:00:00Z")
+
+        importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
 
         val after = storedAttachments().single()
         assertEquals("", after.caption)
         assertNull(after.latitude)
         assertNull(after.longitude)
+    }
+
+    @Test
+    fun merge_attachments_newerWithoutFileAndSameLocationUpdatesCaptionAndTimeButKeepsSize() = runTest {
+        seedStationWithAttachment(
+            stationAttachment(1, caption = "Alt", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-10T10:00:00Z", sizeBytes = 1111),
+        )
+        val incoming = stationAttachment(
+            1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222,
+        )
+
+        val result = importer.import(attachmentBackup(incoming), ImportMode.MERGE, emptySet())
+
+        assertEquals(1, result.updatedAttachments)
+        assertEquals(emptySet<String>(), result.importedAttachmentFileNames)
+        val after = storedAttachments().single()
+        assertEquals("Neu", after.caption)
+        assertEquals(Instant.parse("2026-07-15T10:00:00Z"), after.updatedAt)
+        assertEquals(1111L, after.sizeBytes)
+        assertEquals(47.5, after.latitude)
+        assertEquals(11.0, after.longitude)
+    }
+
+    @Test
+    fun merge_attachments_newerWithoutFileAndChangedLocationLeavesTheAttachmentUntouchedUntilTheFileComes() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z", sizeBytes = 1111))
+        val before = storedAttachments()
+        val incoming = stationAttachment(
+            1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222,
+        )
+
+        val withoutFile = importer.import(attachmentBackup(incoming), ImportMode.MERGE, emptySet())
+
+        assertEquals(0, withoutFile.updatedAttachments)
+        assertEquals(emptySet<String>(), withoutFile.importedAttachmentFileNames)
+        assertEquals(before, storedAttachments())
+
+        val withFile = importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
+
+        assertEquals(1, withFile.updatedAttachments)
+        assertEquals(setOf(incoming.fileName), withFile.importedAttachmentFileNames)
+        val after = storedAttachments().single()
+        assertEquals("Neu", after.caption)
+        assertEquals(47.5, after.latitude)
+        assertEquals(2222L, after.sizeBytes)
+    }
+
+    @Test
+    fun merge_attachments_newerWithFileThatOnlyChangesTheCaptionStillTakesTheFile() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z", sizeBytes = 1111))
+        val incoming = stationAttachment(1, caption = "Neu", updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222)
+
+        val result = importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
+
+        assertEquals(setOf(incoming.fileName), result.importedAttachmentFileNames)
+        assertEquals(2222L, storedAttachments().single().sizeBytes)
     }
 
     @Test

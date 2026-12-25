@@ -377,7 +377,7 @@ class DataViewModel(
         _pendingImport.value = pending.copy(running = true, failed = false)
         viewModelScope.launch {
             try {
-                val result = importer.import(pending.backup, mode)
+                val result = importer.import(pending.backup, mode, pending.stagedFiles.keys)
                 val filesToCommit = pending.stagedFiles.filterKeys { it in result.importedAttachmentFileNames }
                 val missingFiles = if (filesToCommit.isNotEmpty()) {
                     withContext(background) { commitStagedAttachmentFiles(attachmentFileStore, filesToCommit) }

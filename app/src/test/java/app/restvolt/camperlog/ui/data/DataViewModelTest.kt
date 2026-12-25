@@ -602,6 +602,7 @@ class DataViewModelTest {
 
         assertEquals(1, (viewModel.message.value as DataMessage.Imported).result.addedTours)
         assertEquals(listOf(ImportMode.REPLACE), importer.calls.map { it.second })
+        assertEquals(listOf(emptySet<String>()), importer.availableFiles)
         assertNull(viewModel.pendingImport.value)
         viewModel.messageShown()
         assertNull(viewModel.message.value)
@@ -677,6 +678,7 @@ class DataViewModelTest {
         viewModel.startImport(ImportMode.MERGE)
 
         assertEquals(0, (viewModel.message.value as DataMessage.Imported).missingAttachmentFiles)
+        assertEquals(listOf(setOf(wonName, keptName)), importer.availableFiles)
         assertEquals(incomingWon.toList(), fileStore.file(wonName).readBytes().toList())
         assertEquals(localKept.toList(), fileStore.file(keptName).readBytes().toList())
     }
