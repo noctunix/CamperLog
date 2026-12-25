@@ -70,9 +70,11 @@ fun writeBackupZip(
 /** Ergebnis von [readBackupZip]. */
 sealed interface BackupZipReadResult {
     /**
-     * [backup] ist bereits vollständig geprüft (wie [decodeBackup]); [stagedFiles] ordnet jedem
-     * extrahierten und gegen seine Metadaten geprüften [app.restvolt.camperlog.domain.Attachment.fileName]
-     * seine temporäre Datei zu - sie liegt noch nicht am endgültigen Ort.
+     * [backup] ist bereits vollständig geprüft (wie [decodeBackup]), seine Anhänge mit Datei tragen deren
+     * tatsächliche Größe als [app.restvolt.camperlog.domain.Attachment.sizeBytes]; [stagedFiles] ordnet
+     * jedem extrahierten und gegen seine Metadaten geprüften
+     * [app.restvolt.camperlog.domain.Attachment.fileName] seine temporäre Datei zu - sie liegt noch nicht
+     * am endgültigen Ort.
      */
     data class Success(val backup: Backup, val stagedFiles: Map<String, File>) : BackupZipReadResult
 
@@ -88,8 +90,10 @@ sealed interface BackupZipReadResult {
  * scheitern. Jede Datei ist einzeln und insgesamt (bis [MAX_BACKUP_ZIP_TOTAL_BYTES]) nach tatsächlich
  * gelesenen statt behaupteten Bytes begrenzt, gegen eine Zip-Bombe. Nach dem Entpacken validiert
  * `backup.json` auch die [BackupAttachment.zipPath]; jede zwischengelagerte Datei muss zu genau einem
- * davon passen und in Größe und per Inhalt erkanntem MIME-Typ zu ihren Metadaten, erst dann wandert
- * sie unter ihrem internen [app.restvolt.camperlog.domain.Attachment.fileName] ins Ergebnis. Scheitert
+ * davon und per Inhalt erkanntem MIME-Typ zu ihren Metadaten passen, erst dann wandert sie unter ihrem
+ * internen [app.restvolt.camperlog.domain.Attachment.fileName] ins Ergebnis. Eine abweichende
+ * gespeicherte Größe lehnt das nicht ab (ältere Geräte haben sie nach einer Datei-Änderung nicht
+ * nachgeführt); das Ergebnis trägt stattdessen die tatsächliche Dateigröße. Scheitert
  * eine Prüfung, werden alle Dateien in [stagingDir] gelöscht; das endgültige Verschieben an den
  * Ziel-Ort ist Sache des Aufrufers, nach erfolgreichem Datenbank-Import.
  */
@@ -151,9 +155,10 @@ fun readBackupZip(input: InputStream, stagingDir: File): BackupZipReadResult {
     }
 
     val stagedFiles = mutableMapOf<String, File>()
+    val actualSizeByZipPath = mutableMapOf<String, Long>()
     for ((name, tempFile) in rawStaged) {
         val expected = expectedByZipPath.getValue(name).attachment
-        if (tempFile.length() != expected.sizeBytes) return cleanupAndFail(stagingDir, rawStaged, BackupError.INVALID_DATA)
+        actualSizeByZipPath[name] = tempFile.length()
         val header = tempFile.inputStream().use(::readSniffHeader)
         if (sniffMimeType(header) != expected.mimeType) return cleanupAndFail(stagingDir, rawStaged, BackupError.INVALID_DATA)
         val finalTarget = File(stagingDir, expected.fileName)
@@ -161,7 +166,13 @@ fun readBackupZip(input: InputStream, stagingDir: File): BackupZipReadResult {
         stagedFiles[expected.fileName] = finalTarget
     }
 
-    return BackupZipReadResult.Success(backup, stagedFiles)
+    val withActualSizes = backup.copy(
+        attachments = backup.attachments.map { entry ->
+            val actual = actualSizeByZipPath[entry.zipPath] ?: return@map entry
+            entry.copy(attachment = entry.attachment.copy(sizeBytes = actual))
+        },
+    )
+    return BackupZipReadResult.Success(withActualSizes, stagedFiles)
 }
 
 private fun cleanupAndFail(stagingDir: File, rawStaged: Map<String, File>, error: BackupError): BackupZipReadResult.Failure {

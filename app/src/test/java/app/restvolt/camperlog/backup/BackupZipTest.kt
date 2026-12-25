@@ -274,17 +274,51 @@ class BackupZipTest {
     }
 
     @Test
-    fun fileLargerThanDeclaredMetadata_isRejected() {
+    fun fileLargerThanDeclaredSize_isAcceptedWithTheActualLength() {
         val source = backup(listOf(photoAttachment(sizeBytes = 3)))
         val zipPath = source.attachments.single().zipPath
         val json = encodeBackup(source)
         val dir = stagingDir()
         val zipBytes = handCraftedZip(BACKUP_ZIP_JSON_ENTRY to json.toByteArray(), zipPath to photoBytes)
 
-        val result = readBackupZip(ByteArrayInputStream(zipBytes), dir)
+        val result = readBackupZip(ByteArrayInputStream(zipBytes), dir) as BackupZipReadResult.Success
 
-        assertTrue(result is BackupZipReadResult.Failure)
-        assertEmptyAfterFailure(dir)
+        assertEquals(photoBytes.size.toLong(), result.backup.attachments.single().attachment.sizeBytes)
+        assertEquals(photoBytes.toList(), result.stagedFiles.getValue(photoFileName).readBytes().toList())
+    }
+
+    @Test
+    fun fileSmallerThanDeclaredSize_isAcceptedWithTheActualLength() {
+        val source = backup(listOf(photoAttachment(sizeBytes = photoBytes.size + 1000L)))
+        val zipPath = source.attachments.single().zipPath
+        val json = encodeBackup(source)
+        val dir = stagingDir()
+        val zipBytes = handCraftedZip(BACKUP_ZIP_JSON_ENTRY to json.toByteArray(), zipPath to photoBytes)
+
+        val result = readBackupZip(ByteArrayInputStream(zipBytes), dir) as BackupZipReadResult.Success
+
+        assertEquals(photoBytes.size.toLong(), result.backup.attachments.single().attachment.sizeBytes)
+        assertEquals(photoBytes.toList(), result.stagedFiles.getValue(photoFileName).readBytes().toList())
+    }
+
+    @Test
+    fun wrongDeclaredSize_doesNotTouchTheOtherAttachments() {
+        val source = backup(listOf(photoAttachment(sizeBytes = 3), pdfAttachment()))
+        val json = encodeBackup(source)
+        val dir = stagingDir()
+        val zipBytes = handCraftedZip(
+            BACKUP_ZIP_JSON_ENTRY to json.toByteArray(),
+            source.attachments[0].zipPath to photoBytes,
+            source.attachments[1].zipPath to pdfBytes,
+        )
+
+        val result = readBackupZip(ByteArrayInputStream(zipBytes), dir) as BackupZipReadResult.Success
+
+        assertEquals(
+            listOf(photoBytes.size.toLong(), pdfBytes.size.toLong()),
+            result.backup.attachments.map { it.attachment.sizeBytes },
+        )
+        assertEquals(source.attachments.map { it.zipPath }, result.backup.attachments.map { it.zipPath })
     }
 
     @Test
