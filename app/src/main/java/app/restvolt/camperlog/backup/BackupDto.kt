@@ -417,6 +417,8 @@ internal data class AttachmentDto(
     val takenAt: String? = null,
     val caption: String = "",
     val createdAt: String,
+    /** Fehlt in Sicherungen vor Formatversion 32; dann gilt [createdAt]. */
+    val updatedAt: String? = null,
     /** Menschenlesbarer Pfad der Anhangsdatei in der ZIP-Sicherung, siehe `buildAttachmentZipPaths`. */
     val zipPath: String = "",
 )

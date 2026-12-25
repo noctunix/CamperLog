@@ -117,7 +117,7 @@ import kotlin.math.abs
 const val BACKUP_FORMAT = "camperlog-backup"
 
 /** Aktuelle Version des Sicherungsformats; ältere Versionen müssen lesbar bleiben. */
-const val BACKUP_SCHEMA_VERSION = 31
+const val BACKUP_SCHEMA_VERSION = 32
 
 /** Größte einlesbare Sicherungsdatei in Bytes. */
 const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
@@ -199,7 +199,8 @@ private val MAX_INSTANT = Instant.parse("2199-12-31T00:00:00Z")
  * Station zu; fehlt ein Eintrag hier, ist er nicht verknüpft. [documents] enthält alle
  * Fahrzeugdokumente, [attachments] alle Anhänge (Fotos und Dokumentdateien) zu Stationen,
  * Reparaturen, Bordbuch-Einträgen und Fahrzeugdokumenten (Formatversion 6); beides fehlt in älteren
- * Sicherungen. Eine Sicherung ohne Dateien (JSON-only-Export) enthält [attachments] trotzdem als
+ * Sicherungen; ab Formatversion 32 tragen sie ihre Änderungszeit ([Attachment.updatedAt]), davor gilt
+ * ihre Anlagezeit. Eine Sicherung ohne Dateien (JSON-only-Export) enthält [attachments] trotzdem als
  * Metadaten, nur ohne die zugehörigen Dateien im ZIP. [diaryEntries] enthält alle Tagebucheinträge
  * (Formatversion 8); fehlt in älteren Sicherungen. [checklistTemplates] und [checklists]
  * (Formatversion 9) fehlen ebenfalls in älteren Sicherungen, genau wie [tracks] (Formatversion 10)
@@ -1757,6 +1758,7 @@ private fun AttachmentDto.toAttachment(ownerType: AttachmentOwnerType): Attachme
     if ((latitude == null) != (longitude == null)) return null
     if (latitude != null && longitude != null && (latitude !in LATITUDE_RANGE || longitude !in LONGITUDE_RANGE)) return null
     val takenAtValue = takenAt?.let { parseLocalDateTime(it) ?: return null }
+    val createdAtValue = parseInstant(createdAt) ?: return null
     return Attachment(
         uuid = uuid,
         ownerType = ownerType,
@@ -1770,7 +1772,8 @@ private fun AttachmentDto.toAttachment(ownerType: AttachmentOwnerType): Attachme
         longitude = longitude,
         takenAt = takenAtValue,
         caption = caption,
-        createdAt = parseInstant(createdAt) ?: return null,
+        createdAt = createdAtValue,
+        updatedAt = updatedAt?.let { parseInstant(it) ?: return null } ?: createdAtValue,
     )
 }
 
@@ -1788,6 +1791,7 @@ private fun BackupAttachment.toDto() = AttachmentDto(
     takenAt = attachment.takenAt?.toString(),
     caption = attachment.caption,
     createdAt = attachment.createdAt.toString(),
+    updatedAt = attachment.updatedAt.toString(),
     zipPath = zipPath,
 )
 
