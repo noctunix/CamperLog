@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,9 +77,11 @@ class ChecklistTemplateFlowTest {
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("Eins")
         compose.onNodeWithText("Punkt hinzufügen").performClick()
         compose.onAllNodes(hasSetTextAction())[2].performTextInput("Zwei")
+        compose.onNode(hasSetTextAction() and hasText("Punkt 1")).assertExists()
+        compose.onNode(hasSetTextAction() and hasText("Punkt 2")).assertExists()
 
         // Den zweiten Punkt ("Zwei") nach oben vor den ersten ("Eins") schieben.
-        compose.onAllNodesWithContentDescription("Punkt nach oben verschieben")[1].performClick()
+        compose.onNodeWithContentDescription("Punkt 2 nach oben verschieben").performClick()
         val fieldsAfterMove = compose.onAllNodes(hasSetTextAction())
         assertEquals("Zwei", fieldValue(fieldsAfterMove[1]))
         assertEquals("Eins", fieldValue(fieldsAfterMove[2]))
@@ -107,7 +108,7 @@ class ChecklistTemplateFlowTest {
 
         // Ersten Punkt umbenennen, zweiten entfernen.
         compose.onAllNodes(hasSetTextAction())[1].performTextReplacement("Sonnenschirm")
-        compose.onAllNodesWithContentDescription("Punkt entfernen")[1].performClick()
+        compose.onNodeWithContentDescription("Punkt 2 entfernen").performClick()
 
         val fieldsBeforeSave = compose.onAllNodes(hasSetTextAction())
         assertEquals(2, fieldsBeforeSave.fetchSemanticsNodes().size)

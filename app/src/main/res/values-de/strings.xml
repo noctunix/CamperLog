@@ -513,7 +513,7 @@
     <string name="vehicle_axle_heading">Achse %1$d</string>
     <string name="vehicle_axle_dual_value">%1$s (Doppelbereifung: %2$s)</string>
     <string name="vehicle_add_axle">Achse hinzufügen</string>
-    <string name="vehicle_remove_axle">Achse entfernen</string>
+    <string name="vehicle_remove_axle">Achse %1$d entfernen</string>
     <string name="field_load_index">Lastindex (LI)</string>
     <string name="field_second_load_index">Lastindex zweite Reifengröße</string>
     <string name="field_load_index_dual_hint">Bei Doppelbereifung den Index für Zwillingsmontage eintragen (zweite Zahl, z. B. 114 bei 116/114).</string>
@@ -1282,9 +1282,10 @@
     <string name="checklist_template_pinned">An Touren-Tab anpinnen</string>
     <string name="checklist_template_items_title">Punkte</string>
     <string name="checklist_template_add_item">Punkt hinzufügen</string>
-    <string name="checklist_template_item_move_up">Punkt nach oben verschieben</string>
-    <string name="checklist_template_item_move_down">Punkt nach unten verschieben</string>
-    <string name="checklist_template_item_remove">Punkt entfernen</string>
+    <string name="checklist_template_item_label">Punkt %1$d</string>
+    <string name="checklist_template_item_move_up">Punkt %1$d nach oben verschieben</string>
+    <string name="checklist_template_item_move_down">Punkt %1$d nach unten verschieben</string>
+    <string name="checklist_template_item_remove">Punkt %1$d entfernen</string>
     <plurals name="checklist_template_item_count">
         <item quantity="one">%1$d Punkt</item>
         <item quantity="other">%1$d Punkte</item>

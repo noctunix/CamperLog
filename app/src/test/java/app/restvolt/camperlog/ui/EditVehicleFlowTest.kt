@@ -199,14 +199,14 @@ class EditVehicleFlowTest {
         compose.onNodeWithText("Achse 1").performScrollTo().assertExists()
         compose.onNodeWithText("Achse 2").assertExists()
         compose.onNodeWithText("Achse 3").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Achse entfernen").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Achse 3 entfernen").assertDoesNotExist()
 
         compose.onNodeWithText("Achse hinzufügen").performScrollTo().performClick()
 
         compose.onNodeWithText("Achse 3").assertExists()
-        compose.onNodeWithContentDescription("Achse entfernen").assertExists()
+        compose.onNodeWithContentDescription("Achse 3 entfernen").assertExists()
 
-        compose.onNodeWithContentDescription("Achse entfernen").performClick()
+        compose.onNodeWithContentDescription("Achse 3 entfernen").performClick()
 
         compose.onNodeWithText("Achse 3").assertDoesNotExist()
     }

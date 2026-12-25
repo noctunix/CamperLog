@@ -600,7 +600,7 @@ private fun AxleFields(
             )
             if (canRemove) {
                 IconButton(onClick = onRemove) {
-                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.vehicle_remove_axle))
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.vehicle_remove_axle, index + 1))
                 }
             }
         }

@@ -176,6 +176,7 @@ private fun TemplateForm(state: ChecklistTemplateEditUiState, viewModel: Checkli
             Text(stringResource(R.string.checklist_template_items_title), style = MaterialTheme.typography.titleSmall)
             input.items.forEachIndexed { index, text ->
                 ItemRow(
+                    number = index + 1,
                     text = text,
                     canMoveUp = index > 0,
                     canMoveDown = index < input.items.lastIndex,
@@ -207,6 +208,7 @@ private fun TemplateForm(state: ChecklistTemplateEditUiState, viewModel: Checkli
 
 @Composable
 private fun ItemRow(
+    number: Int,
     text: String,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -215,14 +217,15 @@ private fun ItemRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val moveUpLabel = stringResource(R.string.checklist_template_item_move_up)
-    val moveDownLabel = stringResource(R.string.checklist_template_item_move_down)
-    val removeLabel = stringResource(R.string.checklist_template_item_remove)
+    val moveUpLabel = stringResource(R.string.checklist_template_item_move_up, number)
+    val moveDownLabel = stringResource(R.string.checklist_template_item_move_down, number)
+    val removeLabel = stringResource(R.string.checklist_template_item_remove, number)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
             modifier = Modifier.weight(1f),
+            label = { Text(stringResource(R.string.checklist_template_item_label, number)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
