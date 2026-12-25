@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.ui
 
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
 import app.restvolt.camperlog.domain.LoadPlanRepository
@@ -14,7 +15,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Synchrones In-Memory-Repository für UI-Tests; die Room-Anbindung testet RoomLoadPlanRepositoryTest.
- * [addItemsFailure] lässt [addItems] mit diesem Fehler scheitern, ohne etwas anzulegen.
+ * [addItemsFailure] lässt [addItems] mit diesem Fehler scheitern, ohne etwas anzulegen;
+ * [checkWeighingFailure] tut das Gleiche für alle Schreibzugriffe auf Kontrollwiegungen.
  */
 class FakeLoadPlanRepository(
     items: List<LoadItem> = emptyList(),
@@ -22,7 +24,9 @@ class FakeLoadPlanRepository(
     tankSettings: List<LoadTankSettings> = emptyList(),
     itemStates: List<LoadProfileItemState> = emptyList(),
     tankLevels: List<LoadProfileTankLevel> = emptyList(),
+    checkWeighings: List<LoadCheckWeighing> = emptyList(),
     private val addItemsFailure: Throwable? = null,
+    private val checkWeighingFailure: Throwable? = null,
 ) : LoadPlanRepository {
 
     /** Wie oft [addItems] aufgerufen wurde, auch bei einem Fehler. */
@@ -32,6 +36,7 @@ class FakeLoadPlanRepository(
     private val plans = MutableStateFlow(
         buildMap {
             items.groupBy(LoadItem::vehicleId).keys.plus(profiles.map(LoadProfile::vehicleId)).plus(tankSettings.map(LoadTankSettings::vehicleId))
+                .plus(checkWeighings.map(LoadCheckWeighing::vehicleId))
                 .toSet()
                 .forEach { vehicleId ->
                     put(
@@ -43,6 +48,7 @@ class FakeLoadPlanRepository(
                             profiles = profiles.filter { it.vehicleId == vehicleId },
                             itemStates = itemStates,
                             tankLevels = tankLevels,
+                            checkWeighings = checkWeighings.filter { it.vehicleId == vehicleId }.newestFirst(),
                         ),
                     )
                 }
@@ -51,6 +57,9 @@ class FakeLoadPlanRepository(
 
     private var nextItemId = (items.maxOfOrNull { it.id } ?: 0) + 1
     private var nextProfileId = (profiles.maxOfOrNull { it.id } ?: 0) + 1
+    private var nextCheckWeighingId = (checkWeighings.maxOfOrNull { it.id } ?: 0) + 1
+
+    private fun List<LoadCheckWeighing>.newestFirst() = sortedWith(compareByDescending<LoadCheckWeighing> { it.weighedOn }.thenByDescending { it.id })
 
     private fun planOf(vehicleId: Long): LoadPlan = plans.value[vehicleId] ?: LoadPlan(vehicleId = vehicleId)
 
@@ -124,8 +133,38 @@ class FakeLoadPlanRepository(
                 profiles = plan.profiles.filterNot { it.id == id },
                 itemStates = plan.itemStates.filterNot { it.profileId == id },
                 tankLevels = plan.tankLevels.filterNot { it.profileId == id },
+                checkWeighings = plan.checkWeighings.map { if (it.profileId == id) it.copy(profileId = null) else it },
             )
         }
+    }
+
+    override suspend fun saveCheckWeighing(weighing: LoadCheckWeighing): Long {
+        checkWeighingFailure?.let { throw it }
+        return if (weighing.id == 0L) {
+            val id = nextCheckWeighingId++
+            update(weighing.vehicleId) { plan ->
+                plan.copy(checkWeighings = (plan.checkWeighings + weighing.copy(id = id, uuid = weighing.uuid.ifEmpty { "check-weighing-$id" })).newestFirst())
+            }
+            id
+        } else {
+            update(weighing.vehicleId) { plan ->
+                plan.copy(checkWeighings = plan.checkWeighings.map { if (it.id == weighing.id) weighing else it }.newestFirst())
+            }
+            weighing.id
+        }
+    }
+
+    override suspend fun deleteCheckWeighing(id: Long) {
+        checkWeighingFailure?.let { throw it }
+        plans.value.values.firstOrNull { plan -> plan.checkWeighings.any { it.id == id } }?.let { owner ->
+            update(owner.vehicleId) { plan -> plan.copy(checkWeighings = plan.checkWeighings.filterNot { it.id == id }) }
+        }
+    }
+
+    override suspend fun restoreCheckWeighing(weighing: LoadCheckWeighing) {
+        checkWeighingFailure?.let { throw it }
+        val profileId = weighing.profileId?.takeIf { id -> planOf(weighing.vehicleId).profiles.any { it.id == id } }
+        update(weighing.vehicleId) { plan -> plan.copy(checkWeighings = (plan.checkWeighings + weighing.copy(profileId = profileId)).newestFirst()) }
     }
 
     override suspend fun setItemActive(profileId: Long, itemId: Long, active: Boolean) {

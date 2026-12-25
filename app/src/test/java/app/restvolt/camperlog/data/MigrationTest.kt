@@ -14,6 +14,8 @@ import app.restvolt.camperlog.domain.ElectricityBilling
 import app.restvolt.camperlog.domain.EnergyType
 import app.restvolt.camperlog.domain.ExchangeRate
 import app.restvolt.camperlog.domain.HomeLocation
+import app.restvolt.camperlog.domain.LoadCheckWeighing
+import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LodgingAmenity
 import app.restvolt.camperlog.domain.LteQuality
 import app.restvolt.camperlog.domain.Money
@@ -1232,6 +1234,61 @@ class MigrationTest {
             }
             repository.save(vehicle.copy(axles = axles))
             assertEquals(axles, repository.observeVehicle(1).first()!!.axles)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun migration37To38AddsCheckWeighingsWithCascadeOnVehicleAndSetNullOnProfile() = runTest {
+        createVersion30(
+            "INSERT INTO vehicles (id, uuid, name, license_plate, manufacturer, model, vin, notes, insurer, " +
+                "insurance_policy_number, tire_size, breakdown_provider, breakdown_membership_number, " +
+                "breakdown_phone, travel_protection_provider, travel_protection_contract_number, " +
+                "travel_protection_phone, insurer_claims_phone, required_energy_types, created_at, updated_at) VALUES " +
+                "(1, 'veh-1', 'Bluebird', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 1000, 2000)",
+        )
+
+        val db = CamperLogDatabase.open(context)
+        try {
+            val sqlite = db.openHelper.writableDatabase
+            sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'load_check_weighings'").use {
+                assertEquals(1, it.count)
+            }
+            val indices = mutableSetOf<String>()
+            sqlite.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'load_check_weighings'").use {
+                while (it.moveToNext()) indices += it.getString(0)
+            }
+            assertEquals(
+                setOf("index_load_check_weighings_uuid", "index_load_check_weighings_vehicle_id", "index_load_check_weighings_profile_id"),
+                indices,
+            )
+
+            val repository = RoomLoadPlanRepository(db)
+            val profileId = repository.saveProfile(LoadProfile(vehicleId = 1, name = "Reise"))
+            repository.saveCheckWeighing(
+                LoadCheckWeighing(
+                    vehicleId = 1,
+                    profileId = profileId,
+                    profileName = "Reise",
+                    weighedOn = LocalDate.of(2026, 6, 1),
+                    measuredTotalKg = 1865,
+                    forecastTotalKg = 1820.0,
+                    createdAt = Instant.EPOCH,
+                    updatedAt = Instant.EPOCH,
+                ),
+            )
+
+            repository.deleteProfile(profileId)
+            val kept = repository.observePlan(1).first().checkWeighings.single()
+            assertNull(kept.profileId)
+            assertEquals("Reise", kept.profileName)
+
+            sqlite.execSQL("DELETE FROM vehicles WHERE id = 1")
+            sqlite.query("SELECT COUNT(*) FROM load_check_weighings").use {
+                it.moveToFirst()
+                assertEquals(0, it.getInt(0))
+            }
         } finally {
             db.close()
         }

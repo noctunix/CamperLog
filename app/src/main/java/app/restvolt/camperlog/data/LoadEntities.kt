@@ -96,3 +96,33 @@ data class LoadTankSettingsEntity(
     @ColumnInfo(name = "density_grams_per_litre") val densityGramsPerLitre: Int,
     @ColumnInfo(name = "weighing_level_dl") val weighingLevelDl: Int = 0,
 )
+
+/**
+ * Datenbankzeile einer Kontrollwiegung ([app.restvolt.camperlog.domain.LoadCheckWeighing]). Überlebt
+ * das Löschen ihres Profils; [profileName] hält den Namen dann weiter fest.
+ */
+@Entity(
+    tableName = "load_check_weighings",
+    indices = [Index(value = ["uuid"], unique = true), Index("vehicle_id"), Index("profile_id")],
+    foreignKeys = [
+        ForeignKey(entity = VehicleEntity::class, parentColumns = ["id"], childColumns = ["vehicle_id"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = LoadProfileEntity::class, parentColumns = ["id"], childColumns = ["profile_id"], onDelete = ForeignKey.SET_NULL),
+    ],
+)
+data class LoadCheckWeighingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uuid: String = "",
+    @ColumnInfo(name = "vehicle_id") val vehicleId: Long,
+    @ColumnInfo(name = "profile_id") val profileId: Long? = null,
+    @ColumnInfo(name = "profile_name") val profileName: String = "",
+    @ColumnInfo(name = "weighed_on") val weighedOn: String,
+    @ColumnInfo(name = "measured_front_axle_kg") val measuredFrontAxleKg: Int? = null,
+    @ColumnInfo(name = "measured_rear_axle_kg") val measuredRearAxleKg: Int? = null,
+    @ColumnInfo(name = "measured_total_kg") val measuredTotalKg: Int? = null,
+    @ColumnInfo(name = "forecast_front_axle_kg") val forecastFrontAxleKg: Double? = null,
+    @ColumnInfo(name = "forecast_rear_axle_kg") val forecastRearAxleKg: Double? = null,
+    @ColumnInfo(name = "forecast_total_kg") val forecastTotalKg: Double? = null,
+    val note: String = "",
+    @ColumnInfo(name = "created_at") val createdAtMillis: Long,
+    @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
+)

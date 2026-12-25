@@ -5,6 +5,7 @@ import android.database.SQLException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.domain.LoadCategory
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadProfileItemState
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -54,6 +56,19 @@ class RoomLoadPlanRepositoryTest {
         quantity = 1,
         positionCm = 640,
         inWeighing = true,
+        createdAt = Instant.EPOCH,
+        updatedAt = Instant.EPOCH,
+    )
+
+    private fun weighing(profileId: Long?, weighedOn: LocalDate = LocalDate.of(2026, 6, 1), total: Int = 1865) = LoadCheckWeighing(
+        vehicleId = vehicleId,
+        profileId = profileId,
+        profileName = "Reise",
+        weighedOn = weighedOn,
+        measuredTotalKg = total,
+        forecastTotalKg = 1820.5,
+        forecastFrontAxleKg = 900.25,
+        note = "Waage Süd",
         createdAt = Instant.EPOCH,
         updatedAt = Instant.EPOCH,
     )
@@ -194,5 +209,119 @@ class RoomLoadPlanRepositoryTest {
         assertTrue(plan.items.isEmpty())
         assertTrue(plan.profiles.isEmpty())
         assertNull(plan.tankSettings.firstOrNull())
+    }
+
+    @Test
+    fun savingACheckWeighingAssignsUuidAndTimestampsAndKeepsEveryValue() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+
+        val id = repository.saveCheckWeighing(weighing(profileId))
+
+        val stored = repository.observePlan(vehicleId).first().checkWeighings.single()
+        assertEquals(id, stored.id)
+        assertTrue(stored.uuid.isNotBlank())
+        assertEquals(now, stored.createdAt)
+        assertEquals(now, stored.updatedAt)
+        assertEquals(weighing(profileId).copy(id = id, uuid = stored.uuid, createdAt = now, updatedAt = now), stored)
+    }
+
+    @Test
+    fun checkWeighingsAreListedNewestFirst() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        repository.saveCheckWeighing(weighing(profileId, LocalDate.of(2026, 5, 1), total = 1))
+        repository.saveCheckWeighing(weighing(profileId, LocalDate.of(2026, 7, 1), total = 2))
+        repository.saveCheckWeighing(weighing(profileId, LocalDate.of(2026, 6, 1), total = 3))
+        repository.saveCheckWeighing(weighing(profileId, LocalDate.of(2026, 6, 1), total = 4))
+
+        val totals = repository.observePlan(vehicleId).first().checkWeighings.map { it.measuredTotalKg }
+
+        assertEquals(listOf(2, 4, 3, 1), totals)
+    }
+
+    @Test
+    fun updatingACheckWeighingKeepsUuidCreationAndSnapshotButRefreshesTheUpdateTime() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        val id = repository.saveCheckWeighing(weighing(profileId))
+        val created = repository.observePlan(vehicleId).first().checkWeighings.single()
+        now = Instant.parse("2026-02-01T10:00:00Z")
+
+        repository.saveCheckWeighing(created.copy(measuredTotalKg = 1900, note = "korrigiert"))
+
+        val updated = repository.observePlan(vehicleId).first().checkWeighings.single()
+        assertEquals(id, updated.id)
+        assertEquals(created.uuid, updated.uuid)
+        assertEquals(created.createdAt, updated.createdAt)
+        assertEquals(now, updated.updatedAt)
+        assertEquals(1900, updated.measuredTotalKg)
+        assertEquals(created.forecastTotalKg, updated.forecastTotalKg)
+        assertEquals(created.forecastFrontAxleKg, updated.forecastFrontAxleKg)
+    }
+
+    @Test
+    fun deletingACheckWeighingRemovesOnlyThatOne() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        val first = repository.saveCheckWeighing(weighing(profileId, total = 1))
+        repository.saveCheckWeighing(weighing(profileId, total = 2))
+
+        repository.deleteCheckWeighing(first)
+
+        assertEquals(listOf(2), repository.observePlan(vehicleId).first().checkWeighings.map { it.measuredTotalKg })
+    }
+
+    @Test
+    fun restoreBringsBackADeletedCheckWeighingWithItsOriginalIdAndUuid() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        val id = repository.saveCheckWeighing(weighing(profileId))
+        val stored = repository.observePlan(vehicleId).first().checkWeighings.single { it.id == id }
+        repository.deleteCheckWeighing(id)
+
+        repository.restoreCheckWeighing(stored)
+
+        assertEquals(listOf(stored), repository.observePlan(vehicleId).first().checkWeighings)
+    }
+
+    @Test
+    fun restoreAfterTheProfileWasDeletedKeepsTheWeighingWithoutAProfile() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        val id = repository.saveCheckWeighing(weighing(profileId))
+        val stored = repository.observePlan(vehicleId).first().checkWeighings.single { it.id == id }
+        repository.deleteCheckWeighing(id)
+        repository.deleteProfile(profileId)
+
+        repository.restoreCheckWeighing(stored)
+
+        val restored = repository.observePlan(vehicleId).first().checkWeighings.single()
+        assertNull(restored.profileId)
+        assertEquals("Reise", restored.profileName)
+    }
+
+    @Test
+    fun deletingTheProfileKeepsItsCheckWeighingsWithoutAProfileAndWithTheirName() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        repository.saveCheckWeighing(weighing(profileId))
+
+        repository.deleteProfile(profileId)
+
+        val stored = repository.observePlan(vehicleId).first().checkWeighings.single()
+        assertNull(stored.profileId)
+        assertEquals("Reise", stored.profileName)
+        assertEquals(1865, stored.measuredTotalKg)
+    }
+
+    @Test
+    fun deletingTheVehicleCascadesToItsCheckWeighings() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        repository.saveCheckWeighing(weighing(profileId))
+
+        db.vehicleDao().deleteById(vehicleId)
+
+        assertTrue(repository.observePlan(vehicleId).first().checkWeighings.isEmpty())
+    }
+
+    @Test
+    fun savingACheckWeighingForAnUnknownVehicleFailsWithASqlException() = runTest {
+        val result = runCatching { repository.saveCheckWeighing(weighing(profileId = null).copy(vehicleId = vehicleId + 1000)) }
+
+        assertTrue(result.exceptionOrNull() is SQLException)
     }
 }

@@ -1,6 +1,7 @@
 package app.restvolt.camperlog.data
 
 import androidx.room.withTransaction
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
 import app.restvolt.camperlog.domain.LoadPlanRepository
@@ -14,7 +15,7 @@ import java.util.UUID
 
 /**
  * [LoadPlanRepository] auf Basis von Room. [clock] liefert die Zeitstempel für Anlage und Änderung,
- * [newUuid] die Kennung neuer Gegenstände und Profile ohne eigene UUID.
+ * [newUuid] die Kennung neuer Gegenstände, Profile und Kontrollwiegungen ohne eigene UUID.
  */
 class RoomLoadPlanRepository(
     private val database: CamperLogDatabase,
@@ -76,6 +77,24 @@ class RoomLoadPlanRepository(
     }
 
     override suspend fun deleteProfile(id: Long) = dao.deleteProfile(id)
+
+    override suspend fun saveCheckWeighing(weighing: LoadCheckWeighing): Long {
+        val now = clock()
+        return if (weighing.id == 0L) {
+            val uuid = weighing.uuid.ifEmpty { newUuid() }
+            dao.insertCheckWeighing(weighing.copy(uuid = uuid, createdAt = now, updatedAt = now).toEntity())
+        } else {
+            dao.updateCheckWeighing(weighing.copy(updatedAt = now).toEntity())
+            weighing.id
+        }
+    }
+
+    override suspend fun deleteCheckWeighing(id: Long) = dao.deleteCheckWeighing(id)
+
+    override suspend fun restoreCheckWeighing(weighing: LoadCheckWeighing) {
+        val profileId = weighing.profileId?.takeIf { dao.profileById(it) != null }
+        dao.insertCheckWeighing(weighing.copy(profileId = profileId).toEntity())
+    }
 
     override suspend fun setItemActive(profileId: Long, itemId: Long, active: Boolean) =
         dao.setItemActive(LoadProfileItemStateEntity(profileId = profileId, itemId = itemId, active = active))

@@ -34,16 +34,22 @@ interface LoadDao {
     @Query("SELECT * FROM load_tank_settings WHERE vehicle_id = :vehicleId")
     fun observeTankSettings(vehicleId: Long): Flow<List<LoadTankSettingsEntity>>
 
+    @Query("SELECT * FROM load_check_weighings WHERE vehicle_id = :vehicleId ORDER BY weighed_on DESC, id DESC")
+    fun observeCheckWeighings(vehicleId: Long): Flow<List<LoadCheckWeighingEntity>>
+
     /** Beladungsplan des Fahrzeugs [vehicleId], live aktualisiert. */
     fun observePlan(vehicleId: Long): Flow<LoadPlanRow> = combine(
-        observeItems(vehicleId),
-        observeProfiles(vehicleId),
-        observeItemStates(vehicleId),
-        observeTankLevels(vehicleId),
-        observeTankSettings(vehicleId),
-    ) { items, profiles, itemStates, tankLevels, tankSettings ->
-        LoadPlanRow(items, profiles, itemStates, tankLevels, tankSettings)
-    }
+        combine(
+            observeItems(vehicleId),
+            observeProfiles(vehicleId),
+            observeItemStates(vehicleId),
+            observeTankLevels(vehicleId),
+            observeTankSettings(vehicleId),
+        ) { items, profiles, itemStates, tankLevels, tankSettings ->
+            LoadPlanRow(items, profiles, itemStates, tankLevels, tankSettings, checkWeighings = emptyList())
+        },
+        observeCheckWeighings(vehicleId),
+    ) { row, checkWeighings -> row.copy(checkWeighings = checkWeighings) }
 
     @Insert
     suspend fun insertItem(item: LoadItemEntity): Long
@@ -90,6 +96,19 @@ interface LoadDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveTankSettings(settings: LoadTankSettingsEntity)
 
+    @Insert
+    suspend fun insertCheckWeighing(weighing: LoadCheckWeighingEntity): Long
+
+    @Update
+    suspend fun updateCheckWeighing(weighing: LoadCheckWeighingEntity)
+
+    @Query("DELETE FROM load_check_weighings WHERE id = :id")
+    suspend fun deleteCheckWeighing(id: Long)
+
+    /** Stand der gespeicherten Kontrollwiegungen eines Fahrzeugs für den Sicherungs-Abgleich über ihre UUID. */
+    @Query("SELECT uuid, id, updated_at FROM load_check_weighings WHERE vehicle_id = :vehicleId")
+    suspend fun getCheckWeighingVersions(vehicleId: Long): List<LoadCheckWeighingVersionRow>
+
     @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM load_profiles WHERE vehicle_id = :vehicleId")
     suspend fun nextProfileSortOrder(vehicleId: Long): Int
 
@@ -111,6 +130,9 @@ interface LoadDao {
 /** Stand eines gespeicherten Gegenstands für den Import-Abgleich. */
 data class LoadItemVersionRow(val uuid: String, val id: Long, @ColumnInfo(name = "updated_at") val updatedAtMillis: Long)
 
+/** Stand einer gespeicherten Kontrollwiegung für den Import-Abgleich. */
+data class LoadCheckWeighingVersionRow(val uuid: String, val id: Long, @ColumnInfo(name = "updated_at") val updatedAtMillis: Long)
+
 /** id und UUID eines gespeicherten Profils für den Import-Abgleich. */
 data class LoadProfileIdRow(val uuid: String, val id: Long)
 
@@ -121,4 +143,5 @@ data class LoadPlanRow(
     val itemStates: List<LoadProfileItemStateEntity>,
     val tankLevels: List<LoadProfileTankLevelEntity>,
     val tankSettings: List<LoadTankSettingsEntity>,
+    val checkWeighings: List<LoadCheckWeighingEntity>,
 )

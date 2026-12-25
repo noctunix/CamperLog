@@ -1,6 +1,7 @@
 package app.restvolt.camperlog.data
 
 import app.restvolt.camperlog.domain.LoadCategory
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
 import app.restvolt.camperlog.domain.LoadProfile
@@ -9,6 +10,7 @@ import app.restvolt.camperlog.domain.LoadProfileTankLevel
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
 import java.time.Instant
+import java.time.LocalDate
 
 internal fun LoadItemEntity.toDomain(): LoadItem = LoadItem(
     id = id,
@@ -65,6 +67,42 @@ internal fun LoadTankSettings.toEntity(): LoadTankSettingsEntity = LoadTankSetti
     weighingLevelDl = weighingLevelDl,
 )
 
+internal fun LoadCheckWeighingEntity.toDomain(): LoadCheckWeighing = LoadCheckWeighing(
+    id = id,
+    uuid = uuid,
+    vehicleId = vehicleId,
+    profileId = profileId,
+    profileName = profileName,
+    weighedOn = LocalDate.parse(weighedOn),
+    measuredFrontAxleKg = measuredFrontAxleKg,
+    measuredRearAxleKg = measuredRearAxleKg,
+    measuredTotalKg = measuredTotalKg,
+    forecastFrontAxleKg = forecastFrontAxleKg,
+    forecastRearAxleKg = forecastRearAxleKg,
+    forecastTotalKg = forecastTotalKg,
+    note = note,
+    createdAt = Instant.ofEpochMilli(createdAtMillis),
+    updatedAt = Instant.ofEpochMilli(updatedAtMillis),
+)
+
+internal fun LoadCheckWeighing.toEntity(): LoadCheckWeighingEntity = LoadCheckWeighingEntity(
+    id = id,
+    uuid = uuid,
+    vehicleId = vehicleId,
+    profileId = profileId,
+    profileName = profileName,
+    weighedOn = weighedOn.toString(),
+    measuredFrontAxleKg = measuredFrontAxleKg,
+    measuredRearAxleKg = measuredRearAxleKg,
+    measuredTotalKg = measuredTotalKg,
+    forecastFrontAxleKg = forecastFrontAxleKg,
+    forecastRearAxleKg = forecastRearAxleKg,
+    forecastTotalKg = forecastTotalKg,
+    note = note,
+    createdAtMillis = createdAt.toEpochMilli(),
+    updatedAtMillis = updatedAt.toEpochMilli(),
+)
+
 internal fun LoadPlanRow.toDomain(vehicleId: Long): LoadPlan = LoadPlan(
     vehicleId = vehicleId,
     items = items.map(LoadItemEntity::toDomain),
@@ -72,4 +110,5 @@ internal fun LoadPlanRow.toDomain(vehicleId: Long): LoadPlan = LoadPlan(
     profiles = profiles.map(LoadProfileEntity::toDomain),
     itemStates = itemStates.map(LoadProfileItemStateEntity::toDomain),
     tankLevels = tankLevels.map(LoadProfileTankLevelEntity::toDomain),
+    checkWeighings = checkWeighings.map(LoadCheckWeighingEntity::toDomain),
 )

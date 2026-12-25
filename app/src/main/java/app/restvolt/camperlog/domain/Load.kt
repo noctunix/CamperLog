@@ -130,7 +130,7 @@ data class LoadProfileItemState(val profileId: Long, val itemId: Long, val activ
  */
 data class LoadProfileTankLevel(val profileId: Long, val kind: LoadTankKind, val levelDl: Int)
 
-/** Vollständiger Beladungsplan eines Fahrzeugs. */
+/** Vollständiger Beladungsplan eines Fahrzeugs; [checkWeighings] stehen nach Wiegedatum absteigend, die neueste zuerst. */
 data class LoadPlan(
     val vehicleId: Long,
     val items: List<LoadItem> = emptyList(),
@@ -138,6 +138,7 @@ data class LoadPlan(
     val profiles: List<LoadProfile> = emptyList(),
     val itemStates: List<LoadProfileItemState> = emptyList(),
     val tankLevels: List<LoadProfileTankLevel> = emptyList(),
+    val checkWeighings: List<LoadCheckWeighing> = emptyList(),
 )
 
 /** Ob [item] im Profil [profileId] aktiv ist; ohne eigene Zeile gilt der Zustand bei der Wiegung. */
@@ -185,6 +186,20 @@ interface LoadPlanRepository {
 
     /** Löscht das Profil mit [id] samt seinen Zuständen und Füllständen. */
     suspend fun deleteProfile(id: Long)
+
+    /**
+     * Legt [weighing] an, wenn seine id 0 ist, sonst wird sie aktualisiert. Beim Anlegen vergibt das
+     * Repository Kennung und Zeitstempel.
+     *
+     * @return die id der gespeicherten Kontrollwiegung
+     */
+    suspend fun saveCheckWeighing(weighing: LoadCheckWeighing): Long
+
+    /** Löscht die Kontrollwiegung mit [id]. */
+    suspend fun deleteCheckWeighing(id: Long)
+
+    /** Legt eine zuvor gelöschte [weighing] mit ihrer bisherigen id wieder an; ohne noch vorhandenes Profil bleibt sie ohne Profil. */
+    suspend fun restoreCheckWeighing(weighing: LoadCheckWeighing)
 
     /** Setzt, ob der Gegenstand [itemId] im Profil [profileId] aktiv ist. */
     suspend fun setItemActive(profileId: Long, itemId: Long, active: Boolean)

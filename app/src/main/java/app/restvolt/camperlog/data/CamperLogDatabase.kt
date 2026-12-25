@@ -46,8 +46,9 @@ import java.util.UUID
         LoadProfileItemStateEntity::class,
         LoadProfileTankLevelEntity::class,
         LoadTankSettingsEntity::class,
+        LoadCheckWeighingEntity::class,
     ],
-    version = 37,
+    version = 38,
     exportSchema = true,
 )
 abstract class CamperLogDatabase : RoomDatabase() {
@@ -97,7 +98,7 @@ abstract class CamperLogDatabase : RoomDatabase() {
                     MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
                     MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
                     MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36,
-                    MIGRATION_36_37,
+                    MIGRATION_36_37, MIGRATION_37_38,
                 )
                 .build()
     }
@@ -1058,5 +1059,23 @@ internal val MIGRATION_36_37 = object : Migration(36, 37) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `vehicle_axles` ADD COLUMN `load_index` INTEGER")
         db.execSQL("ALTER TABLE `vehicle_axles` ADD COLUMN `second_load_index` INTEGER")
+    }
+}
+
+/** Version 38: neue Tabelle `load_check_weighings` für Kontrollwiegungen zu Beladungsprofilen. */
+internal val MIGRATION_37_38 = object : Migration(37, 38) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `load_check_weighings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`uuid` TEXT NOT NULL, `vehicle_id` INTEGER NOT NULL, `profile_id` INTEGER, `profile_name` TEXT NOT NULL, " +
+                "`weighed_on` TEXT NOT NULL, `measured_front_axle_kg` INTEGER, `measured_rear_axle_kg` INTEGER, " +
+                "`measured_total_kg` INTEGER, `forecast_front_axle_kg` REAL, `forecast_rear_axle_kg` REAL, " +
+                "`forecast_total_kg` REAL, `note` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`vehicle_id`) REFERENCES `vehicles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`profile_id`) REFERENCES `load_profiles`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_load_check_weighings_uuid` ON `load_check_weighings` (`uuid`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_load_check_weighings_vehicle_id` ON `load_check_weighings` (`vehicle_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_load_check_weighings_profile_id` ON `load_check_weighings` (`profile_id`)")
     }
 }
