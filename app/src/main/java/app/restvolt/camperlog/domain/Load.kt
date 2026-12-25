@@ -140,6 +140,10 @@ data class LoadPlan(
     val tankLevels: List<LoadProfileTankLevel> = emptyList(),
 )
 
+/** Ob [item] im Profil [profileId] aktiv ist; ohne eigene Zeile gilt der Zustand bei der Wiegung. */
+fun LoadPlan.isItemActive(item: LoadItem, profileId: Long): Boolean =
+    itemStates.firstOrNull { it.profileId == profileId && it.itemId == item.id }?.active ?: item.inWeighing
+
 /** Einstellungen der Tankart [kind], oder [defaultTankSettings], solange keine eigene Zeile existiert. */
 fun LoadPlan.tankSettingsOrDefault(vehicle: Vehicle, kind: LoadTankKind): LoadTankSettings =
     tankSettings.firstOrNull { it.kind == kind } ?: defaultTankSettings(vehicle.id, kind, vehicle)
