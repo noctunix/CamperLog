@@ -26,4 +26,5 @@ data class AttachmentEntity(
     @ColumnInfo(name = "taken_at") val takenAt: String? = null,
     val caption: String = "",
     @ColumnInfo(name = "created_at") val createdAtMillis: Long,
+    @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
 )

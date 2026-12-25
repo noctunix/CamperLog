@@ -292,6 +292,7 @@ class RoomTourRepositoryTest {
                 mimeType = "image/jpeg",
                 sizeBytes = 100,
                 createdAtMillis = 0,
+                updatedAtMillis = 0,
             ),
         )
 

@@ -20,6 +20,7 @@ internal fun AttachmentEntity.toDomain(): Attachment = Attachment(
     takenAt = takenAt?.let(LocalDateTime::parse),
     caption = caption,
     createdAt = Instant.ofEpochMilli(createdAtMillis),
+    updatedAt = Instant.ofEpochMilli(updatedAtMillis),
 )
 
 internal fun Attachment.toEntity(): AttachmentEntity = AttachmentEntity(
@@ -37,4 +38,5 @@ internal fun Attachment.toEntity(): AttachmentEntity = AttachmentEntity(
     takenAt = takenAt?.toString(),
     caption = caption,
     createdAtMillis = createdAt.toEpochMilli(),
+    updatedAtMillis = updatedAt.toEpochMilli(),
 )

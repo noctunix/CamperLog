@@ -11,7 +11,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * [AttachmentRepository] auf Basis von Room. [clock] liefert die Anlagezeit, [newUuid] die Kennung
+ * [AttachmentRepository] auf Basis von Room. [clock] liefert Anlage- und Änderungszeit, [newUuid] die Kennung
  * neuer Anhänge ohne eigene UUID, [fileStore] schreibt die GPS-EXIF-Tags von [setLocation] in die
  * Datei. Das kaskadierende Löschen eines Eintrags (Station, Reparatur, Bordbuch-Eintrag,
  * Fahrzeugdokument) entfernt seine Anhänge selbst, siehe die jeweiligen `Room*Repository`-Implementierungen.
@@ -33,17 +33,18 @@ class RoomAttachmentRepository(
 
     override suspend fun add(attachment: Attachment): Long {
         val uuid = attachment.uuid.ifEmpty { newUuid() }
-        return dao.insert(attachment.copy(uuid = uuid, createdAt = clock()).toEntity())
+        val now = clock()
+        return dao.insert(attachment.copy(uuid = uuid, createdAt = now, updatedAt = now).toEntity())
     }
 
     override suspend fun setLocation(id: Long, latitude: Double, longitude: Double) {
         require(latitude in LATITUDE_RANGE && longitude in LONGITUDE_RANGE) { "Koordinaten außerhalb des gültigen Bereichs" }
         val fileName = dao.getFileName(id) ?: return
-        dao.updateLocation(id, latitude, longitude)
+        dao.updateLocation(id, latitude, longitude, clock().toEpochMilli())
         fileStore.writeLocation(fileName, latitude, longitude)
     }
 
-    override suspend fun updateCaption(id: Long, caption: String) = dao.updateCaption(id, caption)
+    override suspend fun updateCaption(id: Long, caption: String) = dao.updateCaption(id, caption, clock().toEpochMilli())
 
     override suspend fun delete(id: Long) = dao.deleteById(id)
 

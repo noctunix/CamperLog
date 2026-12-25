@@ -48,7 +48,7 @@ import java.util.UUID
         LoadTankSettingsEntity::class,
         LoadCheckWeighingEntity::class,
     ],
-    version = 38,
+    version = 39,
     exportSchema = true,
 )
 abstract class CamperLogDatabase : RoomDatabase() {
@@ -98,7 +98,7 @@ abstract class CamperLogDatabase : RoomDatabase() {
                     MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
                     MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
                     MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36,
-                    MIGRATION_36_37, MIGRATION_37_38,
+                    MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39,
                 )
                 .build()
     }
@@ -1077,5 +1077,13 @@ internal val MIGRATION_37_38 = object : Migration(37, 38) {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_load_check_weighings_uuid` ON `load_check_weighings` (`uuid`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_load_check_weighings_vehicle_id` ON `load_check_weighings` (`vehicle_id`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_load_check_weighings_profile_id` ON `load_check_weighings` (`profile_id`)")
+    }
+}
+
+/** Version 39: `attachments.updated_at`, für bestehende Zeilen mit `created_at` vorbelegt. */
+internal val MIGRATION_38_39 = object : Migration(38, 39) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `attachments` ADD COLUMN `updated_at` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE `attachments` SET `updated_at` = `created_at`")
     }
 }
