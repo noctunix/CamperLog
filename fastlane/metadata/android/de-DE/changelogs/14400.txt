@@ -1,4 +1,5 @@
-• Neu: vier Homescreen-Widgets – aktuelle Tour (mit neuer Station und Tagebucheintrag), Bordbuch-Schnelleintrag mit Rückgängig, abhakbare Checkliste, Trackaufzeichnung
-• Neu: Lastindex der Reifen je Achse, geprüft gegen gewogene und prognostizierte Achslasten
-• Neu: Launcher-Shortcut „Checkliste“ (zuletzt verwendete oder feste Vorlage)
-• Neu: bis zu vier Felder für die Tourkarten in den Einstellungen wählbar
+• Neu: vier Homescreen-Widgets – aktuelle Tour (mit Station und Tagebuch), Bordbuch mit Rückgängig, abhakbare Checkliste, Trackaufzeichnung
+• Neu: Beladungsplaner mit Vorlagen, Entlastungshinweisen, Kontrollwiegungen und „Profil als Checkliste starten“
+• Neu: Reifen-Lastindex je Achse, geprüft gegen die Achslasten
+• Neu: Launcher-Shortcut „Checkliste“ und bis zu vier wählbare Felder auf den Tourkarten
+• Behoben: Fortsetzen der Aufzeichnung fragt fehlende Standortberechtigung ab
