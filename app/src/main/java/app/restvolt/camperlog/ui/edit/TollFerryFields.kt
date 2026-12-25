@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -30,6 +31,7 @@ import app.restvolt.camperlog.domain.countryDisplayName
 import app.restvolt.camperlog.ui.CountryPicker
 import app.restvolt.camperlog.ui.DateField
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.labelRes
 
@@ -99,20 +101,29 @@ private fun TollKindField(selected: TollKind?, onSelect: (TollKind) -> Unit) {
 }
 
 @Composable
-private fun CountryField(code: String, error: String?, onSelect: (String) -> Unit) {
+internal fun CountryField(code: String, errorText: String?, onSelect: (String) -> Unit) {
     val locale = currentLocale()
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val display = code.trim().takeIf { it.isNotEmpty() }?.let { countryDisplayName(it, locale) } ?: ""
-    val description = stringResource(R.string.edit_pick_date, stringResource(R.string.field_toll_country))
+    val label = stringResource(R.string.field_toll_country)
+    val description = if (display.isEmpty()) stringResource(R.string.edit_pick_date, label) else "$label: $display"
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(
             onClick = { showPicker = true },
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .semantics { contentDescription = description },
-        ) { Text(display.ifEmpty { stringResource(R.string.field_toll_country) }) }
-        if (error != null) {
-            Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                .semantics {
+                    contentDescription = description
+                    errorText?.let { message -> error(message) }
+                },
+        ) { Text(display.ifEmpty { label }) }
+        if (errorText != null) {
+            Text(
+                errorText,
+                modifier = Modifier.announceChanges(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
     if (showPicker) {
