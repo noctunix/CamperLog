@@ -1197,6 +1197,7 @@
     </plurals>
     <string name="map_marker_content_description">Stop %1$d of %2$d: %3$s, %4$s, %5$s</string>
     <string name="map_details_button">Details</string>
+    <string name="map_marker_select_action">Select stop</string>
     <string name="map_unlocated_hint">Not on the map</string>
     <plurals name="map_stops_located">
         <item quantity="one">%1$d stop</item>

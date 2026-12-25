@@ -377,7 +377,7 @@ private fun MapCanvas(
             val (screenX, screenY) = screenPosition(point, camera, viewportWidthPx, viewportHeightPx)
             val selected = station.id == selectedStationId
             val visualSize = if (selected) 40.dp else 32.dp
-            val detailsLabel = stringResource(R.string.map_details_button)
+            val selectLabel = stringResource(R.string.map_marker_select_action)
             val typeLabel = stringResource(station.type.labelRes)
             val description = stringResource(
                 R.string.map_marker_content_description,
@@ -390,7 +390,10 @@ private fun MapCanvas(
             Box(
                 modifier = Modifier
                     .offset { IntOffset((screenX - 24.dp.toPx()).roundToInt(), (screenY - 24.dp.toPx()).roundToInt()) }
-                    .size(48.dp),
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = selectLabel) { onMarkerTap(station.id) }
+                    .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -398,9 +401,7 @@ private fun MapCanvas(
                         .size(visualSize)
                         .clip(CircleShape)
                         .background(MapMarkerColor)
-                        .border(2.dp, Color.White, CircleShape)
-                        .clickable(onClickLabel = detailsLabel) { onMarkerTap(station.id) }
-                        .semantics { contentDescription = description },
+                        .border(2.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

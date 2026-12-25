@@ -2,12 +2,19 @@ package app.restvolt.camperlog.ui
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.domain.EUR
 import app.restvolt.camperlog.domain.FakeTileLoader
@@ -148,6 +155,12 @@ class MapFlowTest {
 
         // Marker tragen eine eigene, vollständige Sprechform.
         compose.onNode(hasContentDescription("Camping Moskenes", substring = true)).assertExists()
+
+        // Die ganze 48-dp-Fläche ist tappbar, nicht nur der kleinere sichtbare Kreis.
+        compose.onNode(hasContentDescription("Camping Moskenes", substring = true) and hasClickAction())
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher("wählt die Station aus") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Station auswählen" })
 
         // Die Liste im Bottom Sheet ist die vollständige barrierefreie Alternative: beide Stationen
         // erscheinen, die unverortete mit dem Hinweis "nicht auf der Karte".
