@@ -16,10 +16,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -100,7 +98,7 @@ class ComponentsSemanticsTest {
     fun tappingTheTimeFieldItselfOpensThePicker() {
         compose.setContent { CamperLogTheme { TimeField("Ankunft", null) {} } }
 
-        compose.onNode(hasSetTextAction()).performClick()
+        compose.onNodeWithText("Ankunft").performClick()
 
         compose.onNodeWithText("OK").assertExists()
     }

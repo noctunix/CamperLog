@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
 import app.restvolt.camperlog.domain.Station
 import app.restvolt.camperlog.domain.StationType
 import app.restvolt.camperlog.domain.Tour
@@ -264,6 +266,7 @@ class StationsFlowTest {
 
             compose.onNodeWithText("Einstellungen").performClick()
 
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Standort & Internet"))
             compose.onNodeWithText("Standort & Internet").assertExists()
         } finally {
             preferences.edit().clear().commit()
