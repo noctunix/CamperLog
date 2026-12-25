@@ -89,6 +89,9 @@ suspend fun buildBackup(
                     BackupLoadTankLevel(profileUuid = profileUuid, kind = level.kind, levelDl = level.levelDl)
                 },
                 loadTankSettings = plan.tankSettings,
+                loadCheckWeighings = plan.checkWeighings.map { weighing ->
+                    BackupLoadCheckWeighing(weighing, weighing.profileId?.let { profileUuidById[it] })
+                },
             )
         },
         currentVehicleUuid = vehicles.observeCurrentVehicle().first().uuid,

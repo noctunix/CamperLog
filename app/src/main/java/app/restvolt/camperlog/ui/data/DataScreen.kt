@@ -463,6 +463,8 @@ private fun Resources.backupErrorMessage(failure: BackupReadResult.Failure): Str
         failure.tourNumber != null -> getString(R.string.import_error_invalid_tour, failure.tourNumber)
         failure.repairNumber != null -> getString(R.string.import_error_invalid_vehicle_repair, failure.vehicleNumber, failure.repairNumber)
         failure.logEntryNumber != null -> getString(R.string.import_error_invalid_vehicle_log_entry, failure.vehicleNumber, failure.logEntryNumber)
+        failure.loadCheckWeighingNumber != null ->
+            getString(R.string.import_error_invalid_vehicle_load_check_weighing, failure.vehicleNumber, failure.loadCheckWeighingNumber)
         failure.vehicleNumber != null -> getString(R.string.import_error_invalid_vehicle, failure.vehicleNumber)
         failure.stationNumber != null -> getString(R.string.import_error_invalid_station, failure.stationNumber)
         failure.documentNumber != null -> getString(R.string.import_error_invalid_document, failure.documentNumber)

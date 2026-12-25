@@ -12,6 +12,8 @@ import app.restvolt.camperlog.domain.Attachment
 import app.restvolt.camperlog.domain.AttachmentOwnerType
 import app.restvolt.camperlog.domain.DocumentKind
 import app.restvolt.camperlog.domain.ExchangeRate
+import app.restvolt.camperlog.domain.LoadCheckWeighing
+import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.Money
 import app.restvolt.camperlog.domain.Station
 import app.restvolt.camperlog.domain.StationType
@@ -128,6 +130,54 @@ class DataViewModelTest {
         assertEquals(mapOf(tour.uuid to VEHICLE_UUID), backup.tourVehicleUuid)
         assertEquals(listOf(VEHICLE_UUID), backup.vehicles.map { it.vehicle.uuid })
         assertEquals(VEHICLE_UUID, backup.currentVehicleUuid)
+    }
+
+    @Test
+    fun backupJson_containsCheckWeighingsWithTheUuidOfTheirProfile() = runBlocking {
+        val profileUuid = "44444444-4444-4444-8444-444444444444"
+        fun weighing(id: Long, uuid: String, profileId: Long?) = LoadCheckWeighing(
+            id = id,
+            uuid = uuid,
+            vehicleId = 1,
+            profileId = profileId,
+            profileName = "Reise",
+            weighedOn = LocalDate.of(2026, 7, 1),
+            measuredTotalKg = 1865,
+            forecastTotalKg = 1820.0,
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        )
+        val withProfile = weighing(5, "55555555-5555-4555-8555-555555555555", profileId = 1).copy(weighedOn = LocalDate.of(2026, 7, 2))
+        val withoutProfile = weighing(6, "66666666-6666-4666-8666-666666666666", profileId = null)
+        val viewModel = DataViewModel(
+            FakeTourRepository(listOf(tour)),
+            FakeExchangeRateRepository(),
+            FakeVehicleRepository(initial = listOf(defaultVehicle(id = 1).copy(uuid = VEHICLE_UUID))),
+            FakeLogRepository(),
+            FakeStationRepository(),
+            FakeVehicleDocumentRepository(),
+            FakeDiaryEntryRepository(), FakeChecklistTemplateRepository(), FakeChecklistRepository(), FakeTrackRepository(),
+            FakeAttachmentRepository(),
+            FakeHomeLocationRepository(),
+            FakeLoadPlanRepository(
+                profiles = listOf(LoadProfile(id = 1, uuid = profileUuid, vehicleId = 1, name = "Reise")),
+                checkWeighings = listOf(withProfile, withoutProfile),
+            ),
+            FakeAttachmentFileStore(),
+            FakeBackupImporter(),
+            files,
+            folderWriter,
+            onFolderBackupResult = { _, _, _ -> },
+            clock = { Instant.parse("2026-10-04T12:00:00Z") },
+            background = dispatcher,
+        )
+
+        val backup = (decodeBackup(viewModel.backupJson()) as BackupReadResult.Success).backup
+
+        val written = backup.vehicles.single().loadCheckWeighings
+        assertEquals(listOf(profileUuid, null), written.map { it.profileUuid })
+        assertEquals(listOf(withProfile.uuid, withoutProfile.uuid), written.map { it.weighing.uuid })
+        assertEquals(listOf(1865, 1865), written.map { it.weighing.measuredTotalKg })
     }
 
     @Test

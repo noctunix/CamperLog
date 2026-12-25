@@ -27,11 +27,14 @@ import app.restvolt.camperlog.domain.LONGITUDE_RANGE
 import app.restvolt.camperlog.domain.LegacyPitchFields
 import app.restvolt.camperlog.domain.LodgingAmenity
 import app.restvolt.camperlog.domain.LoadCategory
+import app.restvolt.camperlog.domain.LoadCheckWeighing
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
 import app.restvolt.camperlog.domain.loadIndexToKg
+import app.restvolt.camperlog.domain.MAX_LOAD_CHECK_FORECAST_KG
+import app.restvolt.camperlog.domain.MAX_LOAD_CHECK_NOTE_LENGTH
 import app.restvolt.camperlog.domain.MAX_LOAD_ITEM_MASS_KG
 import app.restvolt.camperlog.domain.MAX_LOAD_ITEM_NAME_LENGTH
 import app.restvolt.camperlog.domain.MAX_LOAD_ITEM_QUANTITY
@@ -83,6 +86,7 @@ import app.restvolt.camperlog.domain.WeatherSnapshot
 import app.restvolt.camperlog.domain.allowedServices
 import app.restvolt.camperlog.domain.amountReading
 import app.restvolt.camperlog.domain.fractionDigits
+import app.restvolt.camperlog.domain.isValidCheckWeighingMeasurement
 import app.restvolt.camperlog.domain.isValidPhone
 import app.restvolt.camperlog.domain.isWebUrl
 import app.restvolt.camperlog.domain.migrateLegacyElectricityFlatRate
@@ -107,12 +111,13 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.Currency
 import java.util.UUID
+import kotlin.math.abs
 
 /** Kennung im Feld `format`, an der eine CamperLog-Sicherung erkannt wird. */
 const val BACKUP_FORMAT = "camperlog-backup"
 
 /** Aktuelle Version des Sicherungsformats; ältere Versionen müssen lesbar bleiben. */
-const val BACKUP_SCHEMA_VERSION = 30
+const val BACKUP_SCHEMA_VERSION = 31
 
 /** Größte einlesbare Sicherungsdatei in Bytes. */
 const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
@@ -148,6 +153,7 @@ internal const val MAX_LOAD_PROFILES_PER_VEHICLE = 200
 internal const val MAX_LOAD_ITEM_STATES_PER_VEHICLE = 50_000
 internal const val MAX_LOAD_TANK_LEVELS_PER_VEHICLE = 2_000
 internal const val MAX_LOAD_TANK_SETTINGS_PER_VEHICLE = 10
+internal const val MAX_LOAD_CHECK_WEIGHINGS_PER_VEHICLE = 5_000
 private const val MAX_ABS_ALTITUDE_M = 12_000
 
 private const val MAX_ATTACHMENT_DIMENSION = 20_000
@@ -226,7 +232,8 @@ data class Backup(
  * Ein Fahrzeug einer Sicherung mit seinen Reparaturen, Bordbuch-Einträgen und seinem Beladungsplan
  * (Formatversion 29). [loadItems], [loadProfiles] und [loadTankSettings] tragen `vehicleId == 0`, wie
  * [repairs] und [logEntries]; [loadItemStates] und [loadTankLevels] verweisen auf Profil und
- * Gegenstand über ihre UUID statt über eine lokale id.
+ * Gegenstand über ihre UUID statt über eine lokale id. [loadCheckWeighings] (Formatversion 31) fehlen
+ * in älteren Sicherungen.
  */
 data class BackupVehicle(
     val vehicle: Vehicle,
@@ -237,6 +244,7 @@ data class BackupVehicle(
     val loadItemStates: List<BackupLoadItemState> = emptyList(),
     val loadTankLevels: List<BackupLoadTankLevel> = emptyList(),
     val loadTankSettings: List<LoadTankSettings> = emptyList(),
+    val loadCheckWeighings: List<BackupLoadCheckWeighing> = emptyList(),
 )
 
 /** Ob Gegenstand [itemUuid] im Profil [profileUuid] aktiv ist; siehe [app.restvolt.camperlog.domain.LoadProfileItemState]. */
@@ -244,6 +252,12 @@ data class BackupLoadItemState(val itemUuid: String, val profileUuid: String, va
 
 /** Füllstand der Tankart [kind] im Profil [profileUuid]; siehe [app.restvolt.camperlog.domain.LoadProfileTankLevel]. */
 data class BackupLoadTankLevel(val profileUuid: String, val kind: LoadTankKind, val levelDl: Int)
+
+/**
+ * Eine Kontrollwiegung einer Sicherung; [profileUuid] ist die UUID ihres Profils oder `null`, wenn es
+ * keines mehr gab. [weighing] trägt `vehicleId == 0` und keine Profil-id.
+ */
+data class BackupLoadCheckWeighing(val weighing: LoadCheckWeighing, val profileUuid: String?)
 
 /** Ein Fahrzeugdokument einer Sicherung mit [vehicleUuid], der UUID seines Fahrzeugs. */
 data class BackupVehicleDocument(val document: VehicleDocument, val vehicleUuid: String)
@@ -292,8 +306,8 @@ sealed interface BackupReadResult {
     data class Success(val backup: Backup) : BackupReadResult
 
     /**
-     * Fundstelle einer fehlerhaften Tour, eines fehlerhaften Fahrzeugs oder dessen Reparatur bzw.
-     * Bordbuch-Eintrags, jeweils als 1-basierte Position in der Datei, sofern bekannt.
+     * Fundstelle einer fehlerhaften Tour, eines fehlerhaften Fahrzeugs oder dessen Reparatur,
+     * Bordbuch-Eintrags bzw. Kontrollwiegung, jeweils als 1-basierte Position in der Datei, sofern bekannt.
      */
     data class Failure(
         val error: BackupError,
@@ -301,6 +315,7 @@ sealed interface BackupReadResult {
         val vehicleNumber: Int? = null,
         val repairNumber: Int? = null,
         val logEntryNumber: Int? = null,
+        val loadCheckWeighingNumber: Int? = null,
         val stationNumber: Int? = null,
         val documentNumber: Int? = null,
         val attachmentNumber: Int? = null,
@@ -439,6 +454,7 @@ private fun BackupDto.toBackup(): BackupReadResult {
     val seenVehicleUuids = HashSet<String>()
     val seenRepairUuids = HashSet<String>()
     val seenLogEntryUuids = HashSet<String>()
+    val seenLoadCheckWeighingUuids = HashSet<String>()
     val pendingLogEntryStationLinks = ArrayList<PendingLogEntryStationLink>()
     val backupVehicles = vehicles.mapIndexed { index, element ->
         val vehicleNumber = index + 1
@@ -479,7 +495,7 @@ private fun BackupDto.toBackup(): BackupReadResult {
 
         if (dto.loadItems.size > MAX_LOAD_ITEMS_PER_VEHICLE || dto.loadProfiles.size > MAX_LOAD_PROFILES_PER_VEHICLE ||
             dto.loadItemStates.size > MAX_LOAD_ITEM_STATES_PER_VEHICLE || dto.loadTankLevels.size > MAX_LOAD_TANK_LEVELS_PER_VEHICLE ||
-            dto.loadTankSettings.size > MAX_LOAD_TANK_SETTINGS_PER_VEHICLE
+            dto.loadTankSettings.size > MAX_LOAD_TANK_SETTINGS_PER_VEHICLE || dto.loadCheckWeighings.size > MAX_LOAD_CHECK_WEIGHINGS_PER_VEHICLE
         ) {
             return BackupReadResult.Failure(BackupError.INVALID_DATA, vehicleNumber = vehicleNumber)
         }
@@ -514,7 +530,19 @@ private fun BackupDto.toBackup(): BackupReadResult {
             settings
         }
 
-        BackupVehicle(vehicle, repairs, logEntries, loadItems, loadProfiles, loadItemStates, loadTankLevels, loadTankSettings)
+        val loadCheckWeighings = dto.loadCheckWeighings.mapIndexed { weighingIndex, weighingElement ->
+            val weighingNumber = weighingIndex + 1
+            val weighingDto = decodeJson(LoadCheckWeighingDto.serializer(), weighingElement)
+                ?: return BackupReadResult.Failure(BackupError.INVALID_DATA, vehicleNumber = vehicleNumber, loadCheckWeighingNumber = weighingNumber)
+            val weighing = weighingDto.toBackupLoadCheckWeighing()
+                ?: return BackupReadResult.Failure(BackupError.INVALID_DATA, vehicleNumber = vehicleNumber, loadCheckWeighingNumber = weighingNumber)
+            if (!seenLoadCheckWeighingUuids.add(weighing.weighing.uuid)) {
+                return BackupReadResult.Failure(BackupError.INVALID_DATA, vehicleNumber = vehicleNumber, loadCheckWeighingNumber = weighingNumber)
+            }
+            weighing
+        }
+
+        BackupVehicle(vehicle, repairs, logEntries, loadItems, loadProfiles, loadItemStates, loadTankLevels, loadTankSettings, loadCheckWeighings)
     }
 
     val currentVehicleUuid = currentVehicle?.let { candidate ->
@@ -1063,6 +1091,37 @@ private fun LoadTankSettingsDto.toLoadTankSettings(): LoadTankSettings? {
     )
 }
 
+private fun LoadCheckWeighingDto.toBackupLoadCheckWeighing(): BackupLoadCheckWeighing? {
+    val uuid = parseUuid(uuid) ?: return null
+    val profileUuid = profileUuid?.let { parseUuid(it) ?: return null }
+    val profileName = profileName.trim().takeIf { it.length <= MAX_LOAD_PROFILE_NAME_LENGTH } ?: return null
+    val note = note.trim().takeIf { it.length <= MAX_LOAD_CHECK_NOTE_LENGTH } ?: return null
+    if (measuredFrontAxleKg != null && measuredFrontAxleKg !in 1..MAX_WEIGHT_KG) return null
+    if (measuredRearAxleKg != null && measuredRearAxleKg !in 1..MAX_WEIGHT_KG) return null
+    if (measuredTotalKg != null && measuredTotalKg !in 1..MAX_WEIGHT_KG) return null
+    if (!isValidCheckWeighingMeasurement(measuredFrontAxleKg, measuredRearAxleKg, measuredTotalKg)) return null
+    if (!forecastFrontAxleKg.isPlausibleForecast() || !forecastRearAxleKg.isPlausibleForecast() || !forecastTotalKg.isPlausibleForecast()) return null
+    val weighing = LoadCheckWeighing(
+        uuid = uuid,
+        vehicleId = 0,
+        profileId = null,
+        profileName = profileName,
+        weighedOn = parseDate(weighedOn) ?: return null,
+        measuredFrontAxleKg = measuredFrontAxleKg,
+        measuredRearAxleKg = measuredRearAxleKg,
+        measuredTotalKg = measuredTotalKg,
+        forecastFrontAxleKg = forecastFrontAxleKg,
+        forecastRearAxleKg = forecastRearAxleKg,
+        forecastTotalKg = forecastTotalKg,
+        note = note,
+        createdAt = parseInstant(createdAt) ?: return null,
+        updatedAt = parseInstant(updatedAt) ?: return null,
+    )
+    return BackupLoadCheckWeighing(weighing, profileUuid)
+}
+
+private fun Double?.isPlausibleForecast(): Boolean = this == null || (isFinite() && abs(this) <= MAX_LOAD_CHECK_FORECAST_KG)
+
 private fun Int?.inBounds(max: Int): Boolean = this == null || this in 0..max
 
 private fun CostDto.toMoney(): Money? {
@@ -1194,6 +1253,7 @@ private fun BackupVehicle.toDto(logEntryStationUuid: Map<String, String>) = vehi
         loadItemStates = loadItemStates.map { it.toDto() },
         loadTankLevels = loadTankLevels.map { it.toDto() },
         loadTankSettings = loadTankSettings.map { it.toDto() },
+        loadCheckWeighings = loadCheckWeighings.map { json.encodeToJsonElement(LoadCheckWeighingDto.serializer(), it.toDto()) },
     )
 }
 
@@ -1208,6 +1268,22 @@ private fun LoadItem.toDto() = LoadItemDto(
     sortOrder = sortOrder,
     createdAt = createdAt.toString(),
     updatedAt = updatedAt.toString(),
+)
+
+private fun BackupLoadCheckWeighing.toDto() = LoadCheckWeighingDto(
+    uuid = weighing.uuid,
+    profileUuid = profileUuid,
+    profileName = weighing.profileName,
+    weighedOn = weighing.weighedOn.toString(),
+    measuredFrontAxleKg = weighing.measuredFrontAxleKg,
+    measuredRearAxleKg = weighing.measuredRearAxleKg,
+    measuredTotalKg = weighing.measuredTotalKg,
+    forecastFrontAxleKg = weighing.forecastFrontAxleKg,
+    forecastRearAxleKg = weighing.forecastRearAxleKg,
+    forecastTotalKg = weighing.forecastTotalKg,
+    note = weighing.note,
+    createdAt = weighing.createdAt.toString(),
+    updatedAt = weighing.updatedAt.toString(),
 )
 
 private fun LoadProfile.toDto() = LoadProfileDto(uuid = uuid, name = name, sortOrder = sortOrder)

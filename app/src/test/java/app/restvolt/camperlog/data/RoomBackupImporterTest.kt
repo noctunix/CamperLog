@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.backup.Backup
 import app.restvolt.camperlog.backup.BackupChecklist
 import app.restvolt.camperlog.backup.BackupDiaryEntry
+import app.restvolt.camperlog.backup.BackupLoadCheckWeighing
 import app.restvolt.camperlog.backup.BackupReadResult
 import app.restvolt.camperlog.backup.BackupTrack
 import app.restvolt.camperlog.backup.BackupVehicle
@@ -23,6 +24,8 @@ import app.restvolt.camperlog.domain.EUR
 import app.restvolt.camperlog.domain.ElectricityBilling
 import app.restvolt.camperlog.domain.ExchangeRate
 import app.restvolt.camperlog.domain.HomeLocation
+import app.restvolt.camperlog.domain.LoadCheckWeighing
+import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LogEntry
 import app.restvolt.camperlog.domain.LogType
 import app.restvolt.camperlog.domain.Money
@@ -41,6 +44,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -1569,5 +1573,160 @@ class RoomBackupImporterTest {
 
         assertEquals(1, result.addedTrackPoints)
         assertEquals(1, db.trackPointDao().getAll().size)
+    }
+
+    private fun loadProfileUuid(n: Int) = "a0000000-0000-4000-8000-%012d".format(n)
+    private fun checkWeighingUuid(n: Int) = "90000000-0000-4000-8000-%012d".format(n)
+
+    private fun checkWeighing(n: Int, total: Int = 1800 + n, updatedAt: String = "2026-07-01T10:00:00Z") = LoadCheckWeighing(
+        uuid = checkWeighingUuid(n),
+        vehicleId = 0,
+        profileId = null,
+        profileName = "Reise",
+        weighedOn = LocalDate.of(2026, 6, n.coerceIn(1, 28)),
+        measuredTotalKg = total,
+        forecastTotalKg = 1750.0,
+        note = "Notiz $n",
+        createdAt = Instant.parse("2026-07-01T10:00:00Z"),
+        updatedAt = Instant.parse(updatedAt),
+    )
+
+    private fun vehicleWithWeighings(
+        profiles: List<LoadProfile>,
+        vararg weighings: BackupLoadCheckWeighing,
+        name: String = "Fahrzeug 1",
+    ) = BackupVehicle(vehicle(1, name = name), emptyList(), emptyList(), loadProfiles = profiles, loadCheckWeighings = weighings.toList())
+
+    private val reiseProfile = LoadProfile(uuid = loadProfileUuid(1), vehicleId = 0, name = "Reise")
+
+    private suspend fun storedCheckWeighings(vehicleUuid: String): List<LoadCheckWeighing> {
+        val id = vehicles.allVehicles().single { it.uuid == vehicleUuid }.id
+        return RoomLoadPlanRepository(db).observePlan(id).first().checkWeighings
+    }
+
+    @Test
+    fun merge_checkWeighings_addsNewUpdatesNewerKeepsOlderOrEqualAndLinksTheProfile() = runTest {
+        val localVehicleId = db.vehicleDao().insert(vehicle(1).toEntity())
+        val localProfileId = db.loadDao().insertProfile(LoadProfileEntity(uuid = loadProfileUuid(1), vehicleId = localVehicleId, name = "Reise"))
+        fun seed(n: Int, total: Int, updatedAt: String) = db.loadDao().insertCheckWeighing(
+            checkWeighing(n, total, updatedAt).copy(vehicleId = localVehicleId, profileId = null).toEntity(),
+        )
+        seed(1, total = 1000, updatedAt = "2026-01-01T00:00:00Z")
+        seed(2, total = 2000, updatedAt = "2026-09-01T00:00:00Z")
+
+        val result = importer.import(
+            backup(
+                tours = emptyList(),
+                vehicles = listOf(
+                    vehicleWithWeighings(
+                        listOf(reiseProfile),
+                        BackupLoadCheckWeighing(checkWeighing(1, total = 1100, updatedAt = "2026-02-01T00:00:00Z"), loadProfileUuid(1)),
+                        BackupLoadCheckWeighing(checkWeighing(2, total = 2100, updatedAt = "2026-01-01T00:00:00Z"), loadProfileUuid(1)),
+                        BackupLoadCheckWeighing(checkWeighing(3, total = 1903), loadProfileUuid(1)),
+                    ),
+                ),
+            ),
+            ImportMode.MERGE,
+        )
+
+        assertEquals(1, result.addedLoadCheckWeighings)
+        assertEquals(1, result.updatedLoadCheckWeighings)
+        val stored = storedCheckWeighings(vehicleUuid(1)).associateBy { it.uuid }
+        assertEquals(3, stored.size)
+        assertEquals(1100, stored.getValue(checkWeighingUuid(1)).measuredTotalKg)
+        assertEquals(localProfileId, stored.getValue(checkWeighingUuid(1)).profileId)
+        assertEquals(2000, stored.getValue(checkWeighingUuid(2)).measuredTotalKg)
+        assertEquals(1903, stored.getValue(checkWeighingUuid(3)).measuredTotalKg)
+        assertEquals(localProfileId, stored.getValue(checkWeighingUuid(3)).profileId)
+        assertEquals(localVehicleId, stored.getValue(checkWeighingUuid(3)).vehicleId)
+    }
+
+    @Test
+    fun merge_checkWeighing_withAProfileThatOnlyExistsLocally_linksToTheLocalProfile() = runTest {
+        val localVehicleId = db.vehicleDao().insert(vehicle(1).toEntity())
+        val localProfileId = db.loadDao().insertProfile(LoadProfileEntity(uuid = loadProfileUuid(1), vehicleId = localVehicleId, name = "Reise"))
+
+        importer.import(
+            backup(
+                tours = emptyList(),
+                vehicles = listOf(vehicleWithWeighings(emptyList(), BackupLoadCheckWeighing(checkWeighing(1), loadProfileUuid(1)))),
+            ),
+            ImportMode.MERGE,
+        )
+
+        assertEquals(localProfileId, storedCheckWeighings(vehicleUuid(1)).single().profileId)
+    }
+
+    @Test
+    fun merge_checkWeighing_withAnUnresolvedProfileUuid_keepsTheNameAndHasNoProfile() = runTest {
+        importer.import(
+            backup(
+                tours = emptyList(),
+                vehicles = listOf(vehicleWithWeighings(listOf(reiseProfile), BackupLoadCheckWeighing(checkWeighing(1), loadProfileUuid(9)))),
+            ),
+            ImportMode.MERGE,
+        )
+
+        val stored = storedCheckWeighings(vehicleUuid(1)).single()
+        assertNull(stored.profileId)
+        assertEquals("Reise", stored.profileName)
+    }
+
+    @Test
+    fun merge_checkWeighing_withoutAProfileUuid_staysWithoutAProfile() = runTest {
+        importer.import(
+            backup(
+                tours = emptyList(),
+                vehicles = listOf(vehicleWithWeighings(listOf(reiseProfile), BackupLoadCheckWeighing(checkWeighing(1), profileUuid = null))),
+            ),
+            ImportMode.MERGE,
+        )
+
+        assertNull(storedCheckWeighings(vehicleUuid(1)).single().profileId)
+    }
+
+    @Test
+    fun replace_checkWeighings_removesEverythingNotInBackupAndLinksTheBackupProfile() = runTest {
+        val localVehicleId = db.vehicleDao().insert(vehicle(1).toEntity())
+        db.loadDao().insertCheckWeighing(checkWeighing(7).copy(vehicleId = localVehicleId).toEntity())
+
+        val result = importer.import(
+            backup(
+                tours = emptyList(),
+                vehicles = listOf(
+                    vehicleWithWeighings(
+                        listOf(reiseProfile),
+                        BackupLoadCheckWeighing(checkWeighing(1), loadProfileUuid(1)),
+                        BackupLoadCheckWeighing(checkWeighing(2), null),
+                    ),
+                ),
+            ),
+            ImportMode.REPLACE,
+        )
+
+        assertEquals(2, result.addedLoadCheckWeighings)
+        val stored = storedCheckWeighings(vehicleUuid(1)).associateBy { it.uuid }
+        assertEquals(setOf(checkWeighingUuid(1), checkWeighingUuid(2)), stored.keys)
+        val newProfileId = RoomLoadPlanRepository(db).observePlan(vehicles.allVehicles().single { it.uuid == vehicleUuid(1) }.id).first().profiles.single().id
+        assertEquals(newProfileId, stored.getValue(checkWeighingUuid(1)).profileId)
+        assertNull(stored.getValue(checkWeighingUuid(2)).profileId)
+    }
+
+    @Test
+    fun futureCheckWeighingDatesAndTimestamps_areCappedAtImportTime() = runTest {
+        val future = checkWeighing(1, updatedAt = "2150-01-01T00:00:00Z").copy(
+            weighedOn = LocalDate.of(2150, 1, 1),
+            createdAt = Instant.parse("2150-01-01T00:00:00Z"),
+        )
+
+        importer.import(
+            backup(tours = emptyList(), vehicles = listOf(vehicleWithWeighings(emptyList(), BackupLoadCheckWeighing(future, null)))),
+            ImportMode.MERGE,
+        )
+
+        val stored = storedCheckWeighings(vehicleUuid(1)).single()
+        assertEquals(LocalDate.of(2026, 10, 4), stored.weighedOn)
+        assertEquals(Instant.parse("2026-10-04T12:00:00Z"), stored.createdAt)
+        assertEquals(Instant.parse("2026-10-04T12:00:00Z"), stored.updatedAt)
     }
 }

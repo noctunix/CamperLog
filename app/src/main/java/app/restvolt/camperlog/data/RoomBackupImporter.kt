@@ -166,10 +166,13 @@ class RoomBackupImporter(
         // --- Beladungsplan: Gegenstände wie Reparaturen über ihre UUID abgeglichen; Profile, Zustände,
         // Füllstände und Tankeinstellungen tragen keinen eigenen Zeitstempel und werden je Fahrzeug
         // bzw. Profil vollständig durch den Stand der Sicherung ersetzt (wie Checklisten-Punkte).
+        // Kontrollwiegungen werden wie Gegenstände über ihre UUID abgeglichen.
         var addedLoadItems = 0
         var updatedLoadItems = 0
         var addedLoadProfiles = 0
         var updatedLoadProfiles = 0
+        var addedLoadCheckWeighings = 0
+        var updatedLoadCheckWeighings = 0
         for (backupVehicle in importedVehicles) {
             val localVehicleId = checkNotNull(localIdByVehicleUuid[backupVehicle.vehicle.uuid])
             val itemLocalIdByUuid = HashMap<String, Long>()
@@ -242,6 +245,25 @@ class RoomBackupImporter(
 
             backupVehicle.loadTankSettings.forEach { settings ->
                 loadDao.saveTankSettings(settings.copy(vehicleId = localVehicleId).toEntity())
+            }
+
+            val storedWeighings = loadDao.getCheckWeighingVersions(localVehicleId).associateBy(LoadCheckWeighingVersionRow::uuid)
+            for (entry in backupVehicle.loadCheckWeighings) {
+                val weighing = entry.weighing.copy(
+                    vehicleId = localVehicleId,
+                    profileId = entry.profileUuid?.let { profileLocalIdByUuid[it] ?: storedProfileIds[it] },
+                )
+                val existing = storedWeighings[weighing.uuid]
+                when {
+                    existing == null -> {
+                        loadDao.insertCheckWeighing(weighing.copy(id = 0).toEntity())
+                        addedLoadCheckWeighings++
+                    }
+                    weighing.updatedAt.toEpochMilli() > existing.updatedAtMillis -> {
+                        loadDao.updateCheckWeighing(weighing.copy(id = existing.id).toEntity())
+                        updatedLoadCheckWeighings++
+                    }
+                }
             }
         }
 
@@ -577,6 +599,8 @@ class RoomBackupImporter(
             updatedLoadItems = updatedLoadItems,
             addedLoadProfiles = addedLoadProfiles,
             updatedLoadProfiles = updatedLoadProfiles,
+            addedLoadCheckWeighings = addedLoadCheckWeighings,
+            updatedLoadCheckWeighings = updatedLoadCheckWeighings,
             importedPaymentMethods = importedPaymentMethods,
             skippedPaymentMethods = skippedPaymentMethods,
         )
@@ -610,6 +634,16 @@ private fun BackupVehicle.notAfter(now: Instant, today: LocalDate): BackupVehicl
     },
     logEntries = logEntries.map { it.copy(date = minOf(it.date, today), createdAt = minOf(it.createdAt, now)) },
     loadItems = loadItems.map { it.copy(createdAt = minOf(it.createdAt, now), updatedAt = minOf(it.updatedAt, now)) },
+    loadCheckWeighings = loadCheckWeighings.map { entry ->
+        val weighing = entry.weighing
+        entry.copy(
+            weighing = weighing.copy(
+                weighedOn = minOf(weighing.weighedOn, today),
+                createdAt = minOf(weighing.createdAt, now),
+                updatedAt = minOf(weighing.updatedAt, now),
+            ),
+        )
+    },
 )
 
 private fun Station.notAfter(now: Instant, today: LocalDate): Station = copy(

@@ -194,6 +194,8 @@ internal data class VehicleDto(
     val loadTankLevels: List<LoadTankLevelDto> = emptyList(),
     /** Lagerposition, Dichte und Wiege-Füllstand je Tankart; fehlt in Sicherungen vor Formatversion 29. */
     val loadTankSettings: List<LoadTankSettingsDto> = emptyList(),
+    /** Einzeln als [LoadCheckWeighingDto] gelesen, damit Fehler einer Kontrollwiegung zugeordnet werden können; fehlt in Sicherungen vor Formatversion 31. */
+    val loadCheckWeighings: List<JsonElement> = emptyList(),
 )
 
 @Serializable
@@ -239,6 +241,24 @@ internal data class LoadTankSettingsDto(
     val positionCm: Int? = null,
     val densityGramsPerLitre: Int,
     val weighingLevelDl: Int = 0,
+)
+
+@Serializable
+internal data class LoadCheckWeighingDto(
+    val uuid: String,
+    /** `null`, wenn das Profil bei der Sicherung schon gelöscht war. */
+    val profileUuid: String? = null,
+    val profileName: String = "",
+    val weighedOn: String,
+    val measuredFrontAxleKg: Int? = null,
+    val measuredRearAxleKg: Int? = null,
+    val measuredTotalKg: Int? = null,
+    val forecastFrontAxleKg: Double? = null,
+    val forecastRearAxleKg: Double? = null,
+    val forecastTotalKg: Double? = null,
+    val note: String = "",
+    val createdAt: String,
+    val updatedAt: String,
 )
 
 @Serializable

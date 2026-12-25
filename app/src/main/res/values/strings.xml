@@ -448,6 +448,7 @@
     <string name="import_error_invalid_vehicle">Vehicle %1$d in the backup contains invalid data. Nothing was changed.</string>
     <string name="import_error_invalid_vehicle_repair">Vehicle %1$d, repair %2$d in the backup contains invalid data. Nothing was changed.</string>
     <string name="import_error_invalid_vehicle_log_entry">Vehicle %1$d, logbook entry %2$d in the backup contains invalid data. Nothing was changed.</string>
+    <string name="import_error_invalid_vehicle_load_check_weighing">Vehicle %1$d, check weighing %2$d in the backup contains invalid data. Nothing was changed.</string>
     <string name="import_error_invalid_station">Stop %1$d in the backup contains invalid data. Nothing was changed.</string>
     <string name="import_error_invalid_document">Vehicle document %1$d in the backup contains invalid data. Nothing was changed.</string>
     <string name="import_error_invalid_diary_entry">Diary entry %1$d in the backup contains invalid data. Nothing was changed.</string>

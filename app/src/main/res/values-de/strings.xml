@@ -448,6 +448,7 @@
     <string name="import_error_invalid_vehicle">Fahrzeug %1$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
     <string name="import_error_invalid_vehicle_repair">Fahrzeug %1$d, Reparatur %2$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
     <string name="import_error_invalid_vehicle_log_entry">Fahrzeug %1$d, Bordbuch-Eintrag %2$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
+    <string name="import_error_invalid_vehicle_load_check_weighing">Fahrzeug %1$d, Kontrollwiegung %2$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
     <string name="import_error_invalid_station">Station %1$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
     <string name="import_error_invalid_document">Fahrzeugdokument %1$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
     <string name="import_error_invalid_diary_entry">Tagebucheintrag %1$d der Sicherung enthält ungültige Daten. Es wurde nichts geändert.</string>
