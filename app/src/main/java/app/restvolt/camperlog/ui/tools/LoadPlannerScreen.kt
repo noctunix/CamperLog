@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -127,13 +128,26 @@ fun LoadPlannerScreen(
     var duplicatingProfile by remember { mutableStateOf<LoadProfile?>(null) }
     var confirmDeleteProfile by remember { mutableStateOf<LoadProfile?>(null) }
     var showAddItem by rememberSaveable { mutableStateOf(false) }
+    var showTemplates by rememberSaveable { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<LoadItem?>(null) }
     var tankSettingsKind by remember { mutableStateOf<LoadTankKind?>(null) }
     var showComparePicker by remember { mutableStateOf(false) }
     var compareWithProfileId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
-        topBar = { BackTopBar(title = stringResource(R.string.load_planner_title), onBack = onBack) },
+        topBar = {
+            BackTopBar(
+                title = stringResource(R.string.load_planner_title),
+                onBack = onBack,
+                actions = {
+                    if (vehicle != null) {
+                        IconButton(onClick = { showTemplates = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(painterResource(R.drawable.ic_library_add), contentDescription = stringResource(R.string.load_templates_action))
+                        }
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             if (vehicle != null) {
                 ExtendedFloatingActionButton(onClick = { showAddItem = true }) {
@@ -212,6 +226,14 @@ fun LoadPlannerScreen(
                         onLevelChange = { kind, levelDl -> viewModel.setTankLevel(selectedProfileId, kind, levelDl) },
                         onOpenSettings = { tankSettingsKind = it },
                     )
+                }
+                if (plan.items.isEmpty()) {
+                    item(key = "items_empty") {
+                        SectionCard {
+                            Text(stringResource(R.string.load_items_empty), style = MaterialTheme.typography.bodyLarge)
+                            Button(onClick = { showTemplates = true }) { Text(stringResource(R.string.load_items_empty_action)) }
+                        }
+                    }
                 }
                 LoadCategory.entries.forEach { category ->
                     val items = plan.items.filter { it.category == category }.sortedBy { it.name }
@@ -296,6 +318,17 @@ fun LoadPlannerScreen(
             },
         )
     }
+    if (showTemplates && vehicle != null) {
+        LoadTemplatePickerDialog(
+            existingNames = state.plan.items.mapTo(mutableSetOf()) { it.name },
+            locale = locale,
+            onDismiss = { showTemplates = false },
+            onConfirm = { templates, names ->
+                viewModel.addTemplates(vehicle.id, templates, names, state.selectedProfileId)
+                showTemplates = false
+            },
+        )
+    }
     editingItem?.let { item ->
         if (vehicle != null) {
             LoadItemDialog(
@@ -355,6 +388,15 @@ fun LoadPlannerScreen(
                 )
                 if (result == SnackbarResult.ActionPerformed) viewModel.restoreItem(current.item)
             }
+            is LoadPlannerMessage.TemplatesAdded -> snackbar.showSnackbar(
+                message = resources.getQuantityString(R.plurals.load_templates_added, current.count, current.count),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            LoadPlannerMessage.TemplatesAddFailed -> snackbar.showSnackbar(
+                message = resources.getString(R.string.load_templates_add_failed),
+                withDismissAction = true,
+            )
         }
         viewModel.onMessageShown(current)
     }
@@ -871,7 +913,7 @@ private fun formatPercent(percent: Double, locale: Locale): String {
 }
 
 /** Masse eines einzelnen Stücks in kg, ohne überflüssige Nachkommastellen, z. B. `3,5 kg`. */
-private fun formatMassKg(massGrams: Long, locale: Locale): String {
+internal fun formatMassKg(massGrams: Long, locale: Locale): String {
     val value = java.math.BigDecimal.valueOf(massGrams, 3).stripTrailingZeros()
     val symbols = java.text.DecimalFormatSymbols.getInstance(locale)
     return "${value.toPlainString().replace('.', symbols.decimalSeparator)} kg"

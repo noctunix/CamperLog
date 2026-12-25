@@ -1,11 +1,13 @@
 package app.restvolt.camperlog.data
 
 import android.content.Context
+import android.database.SQLException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.domain.LoadCategory
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
+import app.restvolt.camperlog.domain.LoadProfileItemState
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
 import kotlinx.coroutines.flow.first
@@ -64,6 +66,39 @@ class RoomLoadPlanRepositoryTest {
         assertEquals(now, stored.createdAt)
         assertEquals(now, stored.updatedAt)
         assertTrue(stored.uuid.isNotBlank())
+    }
+
+    @Test
+    fun addItemsActivatesOnlyTheNotWeighedItemsInTheGivenProfile() = runTest {
+        val profileId = repository.saveProfile(LoadProfile(vehicleId = vehicleId, name = "Reise"))
+        val fixture = item("Markise")
+        val equipment = item("Grill").copy(inWeighing = false)
+
+        repository.addItems(listOf(fixture, equipment), activateInProfileId = profileId)
+
+        val plan = repository.observePlan(vehicleId).first()
+        val equipmentId = plan.items.single { it.name == "Grill" }.id
+        assertEquals(2, plan.items.size)
+        assertEquals(listOf(LoadProfileItemState(profileId, equipmentId, active = true)), plan.itemStates)
+    }
+
+    @Test
+    fun addItemsWithoutAProfileActivatesNothing() = runTest {
+        repository.addItems(listOf(item("Grill").copy(inWeighing = false)), activateInProfileId = 0)
+
+        val plan = repository.observePlan(vehicleId).first()
+        assertEquals(1, plan.items.size)
+        assertTrue(plan.itemStates.isEmpty())
+    }
+
+    @Test
+    fun addItemsStoresNoneWhenOneOfThemFails() = runTest {
+        val failing = item("Grill").copy(vehicleId = vehicleId + 1000)
+
+        val result = runCatching { repository.addItems(listOf(item("Markise"), failing), activateInProfileId = 0) }
+
+        assertTrue(result.exceptionOrNull() is SQLException)
+        assertTrue(repository.observePlan(vehicleId).first().items.isEmpty())
     }
 
     @Test

@@ -158,6 +158,15 @@ interface LoadPlanRepository {
     /** Legt [item] an, wenn seine id 0 ist, sonst wird er aktualisiert. */
     suspend fun saveItem(item: LoadItem): Long
 
+    /**
+     * Legt die neuen [items] in einer Transaktion an: entweder alle oder keiner. Die bei der Wiegung
+     * nicht vorhandenen werden im Profil [activateInProfileId] aktiviert, sofern es nicht 0 ist.
+     *
+     * @param items die anzulegenden Gegenstände, jeweils mit id 0
+     * @param activateInProfileId das Profil, in dem die nicht gewogenen Gegenstände aktiv werden, oder 0 für keines
+     */
+    suspend fun addItems(items: List<LoadItem>, activateInProfileId: Long)
+
     /** Löscht den Gegenstand mit [id] samt seinen Profil-Zuständen. */
     suspend fun deleteItem(id: Long)
 

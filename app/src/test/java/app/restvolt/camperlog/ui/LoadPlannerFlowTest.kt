@@ -2,6 +2,8 @@ package app.restvolt.camperlog.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -149,4 +151,60 @@ class LoadPlannerFlowTest {
         compose.onNodeWithText("Platzieren: Grill").assertExists()
     }
 
+    @Test
+    fun emptyPlan_offersTemplates_andAddingTwoShowsThemWithTheirTypicalMasses() {
+        val loadPlans = FakeLoadPlanRepository()
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))), loadPlans, requestedVehicleId = null)
+        compose.setContent {
+            CamperLogTheme {
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Noch keine Gegenstände. Starte mit typischen Gewichten aus den Vorlagen.").assertExists()
+        compose.onNodeWithText("Vorlagen wählen").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Hinzufügen (0)").assertIsNotEnabled()
+        compose.onNodeWithText("Grill").performClick()
+        compose.onNodeWithText("Campingtisch").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Hinzufügen (2)").assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Grill").assertExists()
+        compose.onNodeWithText("1 \u00d7 10 kg").assertExists()
+        compose.onNodeWithText("Campingtisch").assertExists()
+        compose.onNodeWithText("1 \u00d7 6 kg").assertExists()
+        compose.onNodeWithText("Vorlagen wählen").assertDoesNotExist()
+    }
+
+    @Test
+    fun templatePicker_marksATemplateWhoseNameIsAlreadyInThePlan() {
+        val item = LoadItem(
+            id = 5,
+            vehicleId = 1,
+            name = "Grill",
+            category = LoadCategory.EQUIPMENT,
+            massGrams = 8_000,
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        )
+        val loadPlans = FakeLoadPlanRepository(items = listOf(item), profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(defaultVehicle(name = "Camper"))), loadPlans, requestedVehicleId = null)
+        compose.setContent {
+            CamperLogTheme {
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Vorlagen wählen").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Vorlagen").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("schon im Plan").assertExists()
+        compose.onNodeWithText("Hinzufügen (0)").assertIsNotEnabled()
+    }
 }

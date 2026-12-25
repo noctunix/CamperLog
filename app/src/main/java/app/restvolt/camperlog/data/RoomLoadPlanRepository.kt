@@ -37,6 +37,15 @@ class RoomLoadPlanRepository(
         }
     }
 
+    override suspend fun addItems(items: List<LoadItem>, activateInProfileId: Long) = database.withTransaction {
+        items.forEach { item ->
+            val id = saveItem(item)
+            if (!item.inWeighing && activateInProfileId != 0L) {
+                dao.setItemActive(LoadProfileItemStateEntity(profileId = activateInProfileId, itemId = id, active = true))
+            }
+        }
+    }
+
     override suspend fun deleteItem(id: Long) = dao.deleteItem(id)
 
     override suspend fun restoreItem(item: LoadItem) {

@@ -12,14 +12,22 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** Synchrones In-Memory-Repository für UI-Tests; die Room-Anbindung testet RoomLoadPlanRepositoryTest. */
+/**
+ * Synchrones In-Memory-Repository für UI-Tests; die Room-Anbindung testet RoomLoadPlanRepositoryTest.
+ * [addItemsFailure] lässt [addItems] mit diesem Fehler scheitern, ohne etwas anzulegen.
+ */
 class FakeLoadPlanRepository(
     items: List<LoadItem> = emptyList(),
     profiles: List<LoadProfile> = emptyList(),
     tankSettings: List<LoadTankSettings> = emptyList(),
     itemStates: List<LoadProfileItemState> = emptyList(),
     tankLevels: List<LoadProfileTankLevel> = emptyList(),
+    private val addItemsFailure: Throwable? = null,
 ) : LoadPlanRepository {
+
+    /** Wie oft [addItems] aufgerufen wurde, auch bei einem Fehler. */
+    var addItemsCalls = 0
+        private set
 
     private val plans = MutableStateFlow(
         buildMap {
@@ -63,6 +71,15 @@ class FakeLoadPlanRepository(
     } else {
         update(item.vehicleId) { plan -> plan.copy(items = plan.items.map { if (it.id == item.id) item else it }) }
         item.id
+    }
+
+    override suspend fun addItems(items: List<LoadItem>, activateInProfileId: Long) {
+        addItemsCalls++
+        addItemsFailure?.let { throw it }
+        items.forEach { item ->
+            val id = saveItem(item)
+            if (!item.inWeighing && activateInProfileId != 0L) setItemActive(activateInProfileId, id, true)
+        }
     }
 
     override suspend fun deleteItem(id: Long) {

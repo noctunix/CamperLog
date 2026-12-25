@@ -10,10 +10,12 @@ import app.restvolt.camperlog.domain.LoadPlanRepository
 import app.restvolt.camperlog.domain.LoadProfile
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
+import app.restvolt.camperlog.domain.LoadTemplate
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.VehicleRepository
 import app.restvolt.camperlog.domain.forecastLoad
 import app.restvolt.camperlog.domain.tankSettingsOrDefault
+import app.restvolt.camperlog.domain.toItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +42,10 @@ data class LoadPlannerUiState(
 /** Rückmeldungen, die der Beladungsplaner als Snackbar anzeigt. */
 sealed interface LoadPlannerMessage {
     data class ItemDeleted(val item: LoadItem) : LoadPlannerMessage
+
+    data class TemplatesAdded(val count: Int) : LoadPlannerMessage
+
+    data object TemplatesAddFailed : LoadPlannerMessage
 }
 
 /**
@@ -163,6 +169,29 @@ class LoadPlannerViewModel(
             val id = loadPlans.saveItem(item)
             if (isNew && !item.inWeighing && currentProfileId != 0L) {
                 loadPlans.setItemActive(currentProfileId, id, true)
+            }
+        }
+    }
+
+    /**
+     * Legt aus den Vorlagen [entries] in einer Transaktion neue Gegenstände für [vehicleId] an. Die bei
+     * der Wiegung nicht vorhandenen werden im Profil [currentProfileId] aktiviert. Meldet das Ergebnis
+     * über [LoadPlannerMessage.TemplatesAdded] bzw. [LoadPlannerMessage.TemplatesAddFailed].
+     *
+     * @param vehicleId das Fahrzeug, zu dem die Gegenstände gehören
+     * @param entries die gewählten Vorlagen
+     * @param names der angezeigte Name je Vorlagenschlüssel; muss zu jeder Vorlage in [entries] einen Eintrag haben
+     * @param currentProfileId das aktuell gewählte Profil, oder 0 ohne Profil
+     */
+    fun addTemplates(vehicleId: Long, entries: List<LoadTemplate>, names: Map<String, String>, currentProfileId: Long) {
+        if (entries.isEmpty()) return
+        val items = entries.map { it.toItem(vehicleId, names.getValue(it.key)) }
+        viewModelScope.launch {
+            _message.value = try {
+                loadPlans.addItems(items, currentProfileId)
+                LoadPlannerMessage.TemplatesAdded(items.size)
+            } catch (_: SQLException) {
+                LoadPlannerMessage.TemplatesAddFailed
             }
         }
     }
