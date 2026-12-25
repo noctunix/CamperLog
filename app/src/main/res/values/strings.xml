@@ -1467,6 +1467,19 @@
     <string name="track_battery_message">To save power, Android is allowed to pause apps that keep working in the background. A recording can then end mid-drive without telling you. If you exempt CamperLog from battery optimization, it keeps recording until you stop it. Recording is switched on either way.</string>
     <string name="track_battery_open">Open battery settings</string>
     <string name="track_battery_later">Not now</string>
+    <plurals name="tour_track_gaps_line">
+        <item quantity="one">%1$d gap without positions (%2$s, %3$s km)</item>
+        <item quantity="other">%1$d gaps without positions (longest %2$s, %3$s km in total)</item>
+    </plurals>
+    <string name="tour_track_gaps_info">About the gaps in the track</string>
+    <string name="tour_track_gaps_title">Gaps in the track</string>
+    <string name="tour_track_gaps_intro">Nothing was recorded between these positions, so the map joins them with a straight line. Likely causes:</string>
+    <string name="tour_track_gaps_cause_fix">No usable GPS fix: positions less precise than %1$d m are discarded.</string>
+    <string name="tour_track_gaps_cause_background">The phone limited location in the background, for example through battery optimization or a manufacturer\'s battery saver.</string>
+    <string name="tour_track_gaps_stationary">Standing still is not a gap: while the vehicle is parked, no new positions are recorded.</string>
+    <string name="tour_track_gaps_item">%1$s – %2$s (%3$s, %4$s km)</string>
+    <string name="tour_track_gaps_battery">Open battery optimization</string>
+    <string name="tour_track_gaps_log_hint">Discarded positions are listed in the error log (Settings).</string>
 
     <!-- Guided tour engine -->
     <string name="guide_step_counter">Step %1$d of %2$d</string>

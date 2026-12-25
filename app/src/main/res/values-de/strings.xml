@@ -1456,6 +1456,19 @@
     <string name="track_battery_message">Android darf Apps, die im Hintergrund weiterarbeiten, zum Stromsparen pausieren. Eine Aufzeichnung kann dann mitten in der Fahrt enden, ohne dass du es merkst. Wenn du CamperLog von der Akkuoptimierung ausnimmst, zeichnet die App weiter auf, bis du selbst stoppst. Eingeschaltet ist die Aufzeichnung so oder so.</string>
     <string name="track_battery_open">Akkueinstellungen öffnen</string>
     <string name="track_battery_later">Jetzt nicht</string>
+    <plurals name="tour_track_gaps_line">
+        <item quantity="one">%1$d Lücke ohne Positionen (%2$s, %3$s km)</item>
+        <item quantity="other">%1$d Lücken ohne Positionen (längste %2$s, zusammen %3$s km)</item>
+    </plurals>
+    <string name="tour_track_gaps_info">Zu den Lücken im Track</string>
+    <string name="tour_track_gaps_title">Lücken im Track</string>
+    <string name="tour_track_gaps_intro">Zwischen diesen Positionen wurde nichts aufgezeichnet, deshalb verbindet die Karte sie mit einer geraden Linie. Mögliche Ursachen:</string>
+    <string name="tour_track_gaps_cause_fix">Kein brauchbarer GPS-Fix: Positionen, die ungenauer als %1$d m sind, werden verworfen.</string>
+    <string name="tour_track_gaps_cause_background">Das Handy hat den Standort im Hintergrund eingeschränkt, zum Beispiel durch die Akkuoptimierung oder einen Stromsparmodus des Herstellers.</string>
+    <string name="tour_track_gaps_stationary">Stillstand ist keine Lücke: Solange das Fahrzeug steht, werden keine neuen Positionen aufgezeichnet.</string>
+    <string name="tour_track_gaps_item">%1$s – %2$s (%3$s, %4$s km)</string>
+    <string name="tour_track_gaps_battery">Akkuoptimierung öffnen</string>
+    <string name="tour_track_gaps_log_hint">Verworfene Positionen stehen im Fehlerprotokoll (Einstellungen).</string>
 
     <!-- Guided tour engine -->
     <string name="guide_step_counter">Schritt %1$d von %2$d</string>

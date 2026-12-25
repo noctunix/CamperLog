@@ -2,6 +2,7 @@ package app.restvolt.camperlog.ui
 
 import android.content.Context
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -10,8 +11,11 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
@@ -335,6 +339,29 @@ class TrackRecordingCardFlowTest {
         )
         openTour(tracks, scrollTo = "Track löschen")
         compose.onNodeWithText("2,2 km · 4 Punkte · 2 Aufzeichnungen").assertExists()
+    }
+
+    @Test
+    fun trackWithAGap_showsTheGapLineAndTheInfoButtonOpensTheList() {
+        // 0,05° Breite sind etwa 5,6 km in 20 Minuten: weder Stillstand noch kurzer Sprung.
+        val tracks = FakeTrackRepository(listOf(point(1, 1, 0), point(1, 1, 20 * 60, latitude = 68.25)))
+        openTour(tracks, scrollTo = "1 Lücke ohne Positionen (20 min, 5,6 km)")
+
+        compose.onNodeWithText("1 Lücke ohne Positionen (20 min, 5,6 km)").assertExists()
+        compose.onNodeWithContentDescription("Zu den Lücken im Track").performSemanticsAction(SemanticsActions.OnClick)
+
+        compose.onNodeWithText("Lücken im Track").assertExists()
+        compose.onNode(hasText("(20 min, 5,6 km)", substring = true) and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNodeWithText("Akkuoptimierung öffnen").assertExists()
+    }
+
+    @Test
+    fun trackWithoutAGap_showsNoGapLine() {
+        val tracks = FakeTrackRepository(listOf(point(1, 1, 0), point(1, 1, 5 * 60, latitude = 68.25), point(1, 1, 7 * 60 * 60, latitude = 68.25)))
+        openTour(tracks, scrollTo = "Track löschen")
+
+        compose.onNodeWithText("ohne Positionen", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Zu den Lücken im Track").assertDoesNotExist()
     }
 
     private fun point(tourId: Long, segment: Int, seconds: Long, latitude: Double = 68.2) = TrackPoint(

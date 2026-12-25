@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -27,16 +29,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.restvolt.camperlog.R
+import app.restvolt.camperlog.data.DiagnosticsLogSettings
 import app.restvolt.camperlog.ui.InactiveFeatureButton
 import app.restvolt.camperlog.ui.OptionalFeature
+import app.restvolt.camperlog.domain.TrackGap
 import app.restvolt.camperlog.domain.TrackRepository
 import app.restvolt.camperlog.domain.TrackSummary
 import app.restvolt.camperlog.domain.formatTimeOfDay
+import app.restvolt.camperlog.domain.summarizeTrackGaps
+import app.restvolt.camperlog.domain.trackGaps
 import app.restvolt.camperlog.domain.trackLengthMeters
 import app.restvolt.camperlog.share.openAppDetailsSettings
 import app.restvolt.camperlog.tracking.TrackRecordingService
@@ -117,6 +124,7 @@ internal fun TrackRecordingStatusRow(tourId: Long, settings: TrackRecordingSetti
  * @param tourId die Tour dieser Detailseite
  * @param tracks liefert die aufgezeichneten Punkte der Tour
  * @param settings die gemeinsamen Einstellungen der Aufzeichnung
+ * @param diagnosticsLogSettings der Schalter des Diagnose-Protokolls, für den Hinweis im Lücken-Dialog
  * @param hasEndDate ob die Tour beendet ist
  * @param startRequested ob der Widget-Knopf die Aufzeichnung für diese Tour anfordert; sie startet dann wie
  *   beim Einschalten des Schalters, aber nur für eine laufende Tour bei eingeschalteter Trackaufzeichnung
@@ -127,6 +135,7 @@ internal fun TrackRecordingSection(
     tourId: Long,
     tracks: TrackRepository,
     settings: TrackRecordingSettings,
+    diagnosticsLogSettings: DiagnosticsLogSettings,
     hasEndDate: Boolean,
     startRequested: Boolean,
     onStartRequestHandled: () -> Unit,
@@ -136,8 +145,13 @@ internal fun TrackRecordingSection(
     val scope = rememberCoroutineScope()
     val summaryFlow = remember(tracks, tourId) { tracks.observeSummary(tourId) }
     val summary by summaryFlow.collectAsStateWithLifecycle(initialValue = TrackSummary.EMPTY)
-    val lengthFlow = remember(tracks, tourId) { tracks.observeForTour(tourId).map { trackLengthMeters(it) } }
-    val lengthMeters by lengthFlow.collectAsStateWithLifecycle(initialValue = 0.0)
+    val derivedFlow = remember(tracks, tourId) {
+        tracks.observeForTour(tourId).map { TrackDerived(trackLengthMeters(it), trackGaps(it)) }
+    }
+    val derived by derivedFlow.collectAsStateWithLifecycle(initialValue = TrackDerived.EMPTY)
+    val lengthMeters = derived.lengthMeters
+    val gaps = derived.gaps
+    val diagnosticsLogEnabled by diagnosticsLogSettings.enabled.collectAsStateWithLifecycle()
     val locale = currentLocale()
     val active by settings.active.collectAsStateWithLifecycle()
     val trackedTourId by settings.tracked.collectAsStateWithLifecycle()
@@ -148,6 +162,7 @@ internal fun TrackRecordingSection(
     val scheduledResumeAtMillis by settings.scheduledResumeAtMillisFlow.collectAsStateWithLifecycle()
     val resumedAfterTimedPause by settings.resumedAfterTimedPauseFlow.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var showGapsDialog by rememberSaveable { mutableStateOf(false) }
     var showStartFailedHint by rememberSaveable { mutableStateOf(false) }
     var showResumedAfterBootHint by rememberSaveable { mutableStateOf(false) }
     var showResumedAfterTimedPauseHint by rememberSaveable { mutableStateOf(false) }
@@ -201,6 +216,25 @@ internal fun TrackRecordingSection(
         },
         style = MaterialTheme.typography.bodyMedium,
     )
+    if (gaps.isNotEmpty()) {
+        val gapSummary = remember(gaps) { summarizeTrackGaps(gaps) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                pluralStringResource(
+                    R.plurals.tour_track_gaps_line,
+                    gapSummary.count,
+                    gapSummary.count,
+                    formatTrackGapDuration(resources, gapSummary.longest),
+                    formatTrackKm(gapSummary.totalDistanceMeters, locale),
+                ),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            IconButton(onClick = { showGapsDialog = true }) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.tour_track_gaps_info))
+            }
+        }
+    }
     if (!hasEndDate) {
         when {
             // Dieselbe Information steht knapper auch in der Kopfkarte, siehe TrackRecordingStatusRow.
@@ -307,6 +341,10 @@ internal fun TrackRecordingSection(
 
     TrackBatteryHintDialog(starter)
 
+    if (showGapsDialog && gaps.isNotEmpty()) {
+        TrackGapsDialog(gaps, diagnosticsLogEnabled, onDismiss = { showGapsDialog = false })
+    }
+
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -322,6 +360,13 @@ internal fun TrackRecordingSection(
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+}
+
+/** Aus den Punkten einer Tour abgeleitet: Länge des Tracks und seine Lücken. */
+private data class TrackDerived(val lengthMeters: Double, val gaps: List<TrackGap>) {
+    companion object {
+        val EMPTY = TrackDerived(0.0, emptyList())
     }
 }
 

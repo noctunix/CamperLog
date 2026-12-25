@@ -149,7 +149,7 @@ internal fun TrackBatteryHintDialog(starter: TrackStarter) {
 }
 
 /** Öffnet die Liste der Akkuoptimierung; ohne passende Systemseite die App-Einstellungen. */
-private fun openBatteryOptimizationSettings(context: Context) {
+internal fun openBatteryOptimizationSettings(context: Context) {
     try {
         context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     } catch (_: ActivityNotFoundException) {

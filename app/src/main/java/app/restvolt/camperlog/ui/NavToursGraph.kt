@@ -268,6 +268,7 @@ internal fun NavGraphBuilder.toursGraph(
                             tourId,
                             tracks,
                             trackSettings,
+                            diagnosticsLogSettings,
                             hasEndDate = tour.endDate != null,
                             startRequested = pendingStartTrackingTourId == tourId,
                             onStartRequestHandled = onStartTrackingIntentHandled,
