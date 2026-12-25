@@ -58,7 +58,7 @@ fun axleContributions(vehicle: Vehicle, plan: LoadPlan, profileId: Long): List<A
     }
 
     for (item in plan.items) {
-        val active = plan.itemStates.firstOrNull { it.profileId == profileId && it.itemId == item.id }?.active ?: item.inWeighing
+        val active = plan.isItemActive(item, profileId)
         val positionCm = item.positionCm
         if (active && positionCm != null) add(AxleLoadSource.Item(item), item.totalMassKg, positionCm)
     }

@@ -133,7 +133,7 @@ fun forecastLoad(vehicle: Vehicle, plan: LoadPlan, profileId: Long): LoadForecas
     var hasUnpositionedDelta = false
 
     for (item in plan.items) {
-        val active = plan.itemStates.firstOrNull { it.profileId == profileId && it.itemId == item.id }?.active ?: item.inWeighing
+        val active = plan.isItemActive(item, profileId)
         val deltaUnits = active.toUnit() - item.inWeighing.toUnit()
         if (deltaUnits == 0) continue
         val deltaMassKg = deltaUnits * item.totalMassKg

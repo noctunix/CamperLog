@@ -31,12 +31,9 @@ fun compareProfiles(vehicle: Vehicle, plan: LoadPlan, profileA: Long, profileB: 
     val forecastA = forecastLoad(vehicle, plan, profileA)
     val forecastB = forecastLoad(vehicle, plan, profileB)
 
-    fun isActive(item: LoadItem, profileId: Long): Boolean =
-        plan.itemStates.firstOrNull { it.profileId == profileId && it.itemId == item.id }?.active ?: item.inWeighing
-
     val itemDifferences = plan.items.mapNotNull { item ->
-        val activeInA = isActive(item, profileA)
-        val activeInB = isActive(item, profileB)
+        val activeInA = plan.isItemActive(item, profileA)
+        val activeInB = plan.isItemActive(item, profileB)
         if (activeInA == activeInB) null else LoadItemDifference(item, activeInA, activeInB)
     }
 

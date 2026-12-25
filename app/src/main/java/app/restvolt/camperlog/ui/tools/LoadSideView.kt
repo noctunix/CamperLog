@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.R
+import app.restvolt.camperlog.domain.isItemActive
 import app.restvolt.camperlog.domain.LoadForecast
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
@@ -97,11 +98,8 @@ fun LoadSideView(
     }
     val usesFallbackExtent = vehicle.lengthCm == null || vehicle.frontOverhangCm == null
 
-    fun isItemActive(item: LoadItem): Boolean =
-        plan.itemStates.firstOrNull { it.profileId == profileId && it.itemId == item.id }?.active ?: item.inWeighing
-
-    val positionedItems = plan.items.filter { isItemActive(it) && it.positionCm != null }
-    val unpositionedItems = plan.items.filter { it.positionCm == null && isItemActive(it) != it.inWeighing }
+    val positionedItems = plan.items.filter { plan.isItemActive(it, profileId) && it.positionCm != null }
+    val unpositionedItems = plan.items.filter { it.positionCm == null && plan.isItemActive(it, profileId) != it.inWeighing }
     val positionedTanks = LoadTankKind.entries.mapNotNull { kind ->
         kind.capacityDlOf(vehicle) ?: return@mapNotNull null
         val settings = plan.tankSettingsOrDefault(vehicle, kind)
