@@ -51,6 +51,13 @@ class LevelScreenTest {
     }
 
     @Test
+    fun measuringPointsTitleIsHeading() {
+        start(FakeLevelSensor(Tilt(0.0, 0.0)))
+
+        compose.onNodeWithText("Wichtige Messpunkte").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
+
+    @Test
     fun showsStatusAndDegreesAsPlainTextAndCalibrateResetsThem() {
         start(FakeLevelSensor(Tilt(5.0, 3.0)))
 

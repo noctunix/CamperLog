@@ -61,6 +61,7 @@ import app.restvolt.camperlog.domain.formatDate
 import app.restvolt.camperlog.domain.formatMonthYear
 import app.restvolt.camperlog.domain.isMapAvailable
 import app.restvolt.camperlog.ui.EmptyHint
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.TabTopBar
 import app.restvolt.camperlog.ui.VehicleSwitcherTitle
 import app.restvolt.camperlog.ui.currentLocale
@@ -167,13 +168,12 @@ fun StationsScreen(
                 else -> groups.forEach { (month, stationsOfMonth) ->
                     stickyHeader(key = month) {
                         Surface(color = MaterialTheme.colorScheme.background) {
-                            Text(
+                            SectionHeading(
                                 month,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }

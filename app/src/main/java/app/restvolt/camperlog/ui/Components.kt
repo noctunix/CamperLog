@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -138,6 +140,21 @@ fun TabTopBar(
 
 /** Lässt Screenreader Änderungen am Inhalt dieses Elements höflich, also ohne Unterbrechung, ansagen. */
 fun Modifier.announceChanges(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
+
+/**
+ * Abschnittsüberschrift mit Überschrift-Semantik für Screenreader; Standard ist [MaterialTheme.typography]
+ * `titleMedium` in der Primärfarbe. [style] und [color] weichen davon ab, [color] `Unspecified` übernimmt
+ * die Inhaltsfarbe der Umgebung.
+ */
+@Composable
+fun SectionHeading(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    Text(text, modifier = modifier.semantics { heading() }, style = style, color = color)
+}
 
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

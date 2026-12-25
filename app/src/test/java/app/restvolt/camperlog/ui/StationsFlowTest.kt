@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -114,6 +115,7 @@ class StationsFlowTest {
         val julyHeaderTop = compose.onNodeWithText("JULI 2026").getUnclippedBoundsInRoot().top
         val juneHeaderTop = compose.onNodeWithText("JUNI 2026").getUnclippedBoundsInRoot().top
         assertTrue("Juli (neuer) soll über Juni stehen", julyHeaderTop < juneHeaderTop)
+        compose.onNode(hasText("JULI 2026") and isHeading()).assertExists()
     }
 
     @Test

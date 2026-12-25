@@ -39,7 +39,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -62,6 +61,7 @@ import app.restvolt.camperlog.share.shareCsv
 import app.restvolt.camperlog.share.shareStationsCsv
 import app.restvolt.camperlog.ui.BackTopBar
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.settings.IntChoiceDialog
 import app.restvolt.camperlog.ui.settings.NotificationSettings
@@ -191,7 +191,7 @@ fun DataScreen(
             }
             item {
                 SectionCard {
-                    SectionTitle(stringResource(R.string.data_backup_title))
+                    SectionHeading(stringResource(R.string.data_backup_title))
                     Text(
                         stringResource(R.string.data_backup_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -243,7 +243,7 @@ fun DataScreen(
             }
             item {
                 SectionCard {
-                    SectionTitle(stringResource(R.string.data_backup_folder_title))
+                    SectionHeading(stringResource(R.string.data_backup_folder_title))
                     Text(
                         stringResource(R.string.data_backup_folder_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -305,7 +305,7 @@ fun DataScreen(
             }
             item {
                 SectionCard {
-                    SectionTitle(stringResource(R.string.data_csv_title))
+                    SectionHeading(stringResource(R.string.data_csv_title))
                     Text(
                         stringResource(R.string.data_csv_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -330,7 +330,7 @@ fun DataScreen(
             }
             item {
                 SectionCard {
-                    SectionTitle(stringResource(R.string.data_import_title))
+                    SectionHeading(stringResource(R.string.data_import_title))
                     Text(
                         stringResource(R.string.data_import_description),
                         style = MaterialTheme.typography.bodyMedium,
@@ -478,12 +478,3 @@ private fun Resources.backupErrorMessage(failure: BackupReadResult.Failure): Str
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
-}

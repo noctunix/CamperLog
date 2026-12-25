@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -106,6 +107,7 @@ import app.restvolt.camperlog.domain.validate
 import app.restvolt.camperlog.ui.BackTopBar
 import app.restvolt.camperlog.ui.LabeledValue
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.labelRes
 import java.text.NumberFormat
@@ -614,7 +616,7 @@ private fun CompareCard(profileA: LoadProfile, profileB: LoadProfile, comparison
         CompareRow(stringResource(R.string.load_compare_front), comparison.forecastA.frontAxleKg, comparison.forecastB.frontAxleKg, comparison.frontAxleDeltaKg, locale)
         CompareRow(stringResource(R.string.load_compare_rear), comparison.forecastA.rearAxleKg, comparison.forecastB.rearAxleKg, comparison.rearAxleDeltaKg, locale)
 
-        Text(stringResource(R.string.load_compare_items_title), style = MaterialTheme.typography.titleSmall)
+        SectionHeading(stringResource(R.string.load_compare_items_title), style = MaterialTheme.typography.titleSmall, color = Color.Unspecified)
         if (comparison.itemDifferences.isEmpty()) {
             Text(stringResource(R.string.load_compare_no_item_differences), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -627,7 +629,7 @@ private fun CompareCard(profileA: LoadProfile, profileB: LoadProfile, comparison
             }
         }
 
-        Text(stringResource(R.string.load_compare_tanks_title), style = MaterialTheme.typography.titleSmall)
+        SectionHeading(stringResource(R.string.load_compare_tanks_title), style = MaterialTheme.typography.titleSmall, color = Color.Unspecified)
         if (comparison.tankDifferences.isEmpty()) {
             Text(stringResource(R.string.load_compare_no_tank_differences), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -1007,16 +1009,6 @@ private fun tankErrorText(error: LoadTankSettingsError, field: LoadTankSettingsF
             "${NumberFormat.getIntegerInstance(locale).format(MAX_LOAD_POSITION_CM)} cm",
         )
     }
-}
-
-@Composable
-internal fun SectionHeading(text: String) {
-    Text(
-        text,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 @Composable

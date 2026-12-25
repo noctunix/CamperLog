@@ -39,13 +39,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -77,6 +76,7 @@ import app.restvolt.camperlog.share.tryStart
 import app.restvolt.camperlog.ui.EmptyHint
 import app.restvolt.camperlog.ui.LabeledValue
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.TabTopBar
 import app.restvolt.camperlog.ui.VehicleSwitcherTitle
 import app.restvolt.camperlog.ui.currentLocale
@@ -542,7 +542,7 @@ private fun BreakdownAssistanceCard(vehicle: Vehicle, onCall: (String) -> Unit, 
             )
         }
         HorizontalDivider()
-        Text(stringResource(R.string.vehicle_emergency_heading), style = MaterialTheme.typography.titleSmall)
+        SectionHeading(stringResource(R.string.vehicle_emergency_heading), style = MaterialTheme.typography.titleSmall, color = Color.Unspecified)
         Text(stringResource(R.string.vehicle_emergency_body), style = MaterialTheme.typography.bodyMedium)
         if (!locationEnabled) {
             InactiveFeatureButton(stringResource(R.string.vehicle_where_am_i), OptionalFeature.LOCATION, onEnableLocation)
@@ -682,16 +682,6 @@ private fun dialOrOfferCopy(
             if (result == SnackbarResult.ActionPerformed) context.copyToClipboard(phone, phone)
         }
     }
-}
-
-@Composable
-private fun SectionHeading(text: String) {
-    Text(
-        text,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 @Composable

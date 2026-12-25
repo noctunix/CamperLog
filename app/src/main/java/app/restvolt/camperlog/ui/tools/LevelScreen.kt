@@ -40,6 +40,7 @@ import app.restvolt.camperlog.domain.LevelAudioFeedback
 import app.restvolt.camperlog.domain.LevelAudioScheme
 import app.restvolt.camperlog.domain.LevelStatus
 import app.restvolt.camperlog.domain.Tilt
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.settings.RadioOptionGroup
@@ -209,7 +210,7 @@ private fun MeasuringPointsCard() {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.level_measuring_points_title), style = MaterialTheme.typography.titleSmall)
+            SectionHeading(stringResource(R.string.level_measuring_points_title), style = MaterialTheme.typography.titleSmall, color = Color.Unspecified)
             Text(stringResource(R.string.level_measuring_point_drain), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.level_measuring_point_fridge), style = MaterialTheme.typography.bodyMedium)
         }

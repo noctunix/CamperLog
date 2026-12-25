@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -62,7 +63,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
@@ -118,6 +118,7 @@ import app.restvolt.camperlog.ui.LeaveDraftDialog
 import app.restvolt.camperlog.ui.LocationCaptureSection
 import app.restvolt.camperlog.ui.PaymentMethodChips
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.TimeField
 import app.restvolt.camperlog.ui.WeatherFetchRow
 import app.restvolt.camperlog.ui.WeatherRefreshRow
@@ -404,7 +405,7 @@ private fun StationForm(
                 viewModel::onElectricityBillingChange,
             )
             StationType.SUPPLY -> SectionCard {
-                SectionHeading(stringResource(R.string.station_section_used_here))
+                SectionHeading(stringResource(R.string.station_section_used_here), color = Color.Unspecified)
                 ServicesChips(SUPPLY_SERVICES, input.services, servicesError) { service -> change { it.copy(services = it.services.toggled(service)) } }
             }
             StationType.FUEL -> FuelSection(input, state.vehicles, change, servicesError, errors[StationField.FUEL_LITERS])
@@ -430,7 +431,7 @@ private fun StationForm(
             }
         }
         SectionCard {
-            SectionHeading(stringResource(R.string.station_section_costs))
+            SectionHeading(stringResource(R.string.station_section_costs), color = Color.Unspecified)
             StationCostFields(
                 costs = input.costs,
                 errors = state.costErrors,
@@ -532,7 +533,7 @@ private fun OvernightSection(
 ) {
     val locale = currentLocale()
     SectionCard {
-        SectionHeading(stringResource(R.string.station_section_overnight))
+        SectionHeading(stringResource(R.string.station_section_overnight), color = Color.Unspecified)
         FormTextField(
             label = stringResource(R.string.field_nights),
             value = input.nights,
@@ -667,7 +668,7 @@ private fun FuelSection(
     litersError: String?,
 ) {
     SectionCard {
-        SectionHeading(stringResource(R.string.station_section_fuelled))
+        SectionHeading(stringResource(R.string.station_section_fuelled), color = Color.Unspecified)
         ServicesChips(fuelServicesFor(vehicles), input.services, error = null) { service -> change { it.copy(services = it.services.toggled(service)) } }
         FormTextField(
             label = stringResource(R.string.field_fuel_liters),
@@ -903,7 +904,7 @@ private fun AmenitiesSection(selected: Set<LodgingAmenity>, type: StationType, o
 @Composable
 private fun WeatherSection(input: StationInput, viewModel: EditStationViewModel) {
     SectionCard {
-        SectionHeading(stringResource(R.string.station_section_weather))
+        SectionHeading(stringResource(R.string.station_section_weather), color = Color.Unspecified)
         if (input.date != LocalDate.now()) {
             Text(stringResource(R.string.weather_date_not_today_body), style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -927,11 +928,6 @@ private fun summaryPair(label: String, value: String): String = stringResource(R
 private fun servicesSummary(allowed: Set<StationService>, selected: Set<StationService>): String {
     val present = allowed.filter { it in selected }
     return if (present.isEmpty()) stringResource(R.string.station_summary_none) else present.map { stringResource(it.labelRes) }.joinToString(", ")
-}
-
-@Composable
-private fun SectionHeading(title: String) {
-    Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable

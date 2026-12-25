@@ -28,6 +28,7 @@ import app.restvolt.camperlog.domain.hasLargeDeviation
 import app.restvolt.camperlog.domain.rearComparison
 import app.restvolt.camperlog.domain.totalComparison
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs

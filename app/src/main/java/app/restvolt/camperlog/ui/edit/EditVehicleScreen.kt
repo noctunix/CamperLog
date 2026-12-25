@@ -70,6 +70,7 @@ import app.restvolt.camperlog.ui.DateField
 import app.restvolt.camperlog.ui.EmptyHint
 import app.restvolt.camperlog.ui.LeaveDraftDialog
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.labelRes
 import app.restvolt.camperlog.ui.messageRes
@@ -560,16 +561,6 @@ private fun VehicleForm(state: EditVehicleUiState, viewModel: EditVehicleViewMod
             )
         }
     }
-}
-
-@Composable
-private fun SectionHeading(text: String) {
-    Text(
-        text,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 /**

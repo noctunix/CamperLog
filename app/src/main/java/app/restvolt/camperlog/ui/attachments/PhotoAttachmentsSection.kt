@@ -48,6 +48,7 @@ import app.restvolt.camperlog.domain.AttachmentOwnerType
 import app.restvolt.camperlog.domain.AttachmentRepository
 import app.restvolt.camperlog.share.openAttachment
 import androidx.compose.foundation.Image
+import app.restvolt.camperlog.ui.SectionHeading
 import java.io.File
 
 /** Ob [this] sich als Bild im Vollbild-Betrachter anzeigen lässt statt nur extern geöffnet zu werden. */
@@ -74,7 +75,7 @@ fun PhotoAttachmentsSection(
 ) {
     val resources = LocalResources.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.attachments_section_title), style = MaterialTheme.typography.titleSmall)
+        SectionHeading(stringResource(R.string.attachments_section_title), style = MaterialTheme.typography.titleSmall, color = Color.Unspecified)
         if (ownerId == 0L) {
             Text(
                 stringResource(R.string.attachments_save_first_hint),

@@ -60,7 +60,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -86,6 +85,7 @@ import app.restvolt.camperlog.ui.LabeledValue
 import app.restvolt.camperlog.ui.InactiveFeatureButton
 import app.restvolt.camperlog.ui.OptionalFeature
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.TimeField
 import app.restvolt.camperlog.ui.TrackBatteryHintDialog
 import app.restvolt.camperlog.ui.guide.guideAnchor
@@ -334,7 +334,7 @@ private fun TourForm(
             RunningTourConflictBanner()
         }
         SectionCard {
-            SectionHeading(stringResource(R.string.edit_section_tour))
+            SectionHeading(stringResource(R.string.edit_section_tour), style = MaterialTheme.typography.titleSmall)
             val realVehicles = state.vehicles.filterNot { it.isDemo }
             when {
                 realVehicles.size > 1 ->
@@ -381,7 +381,7 @@ private fun TourForm(
             }
         }
         SectionCard(modifier = Modifier.guideAnchor("edit.tour.period")) {
-            SectionHeading(stringResource(R.string.edit_section_period))
+            SectionHeading(stringResource(R.string.edit_section_period), style = MaterialTheme.typography.titleSmall)
             DateField(
                 stringResource(R.string.field_start_date),
                 input.startDate,
@@ -455,7 +455,7 @@ private fun TourForm(
         }
         if (state.isNew && (showTrackSwitch || showHomeSwitch)) {
             SectionCard {
-                SectionHeading(stringResource(R.string.edit_section_on_save))
+                SectionHeading(stringResource(R.string.edit_section_on_save), style = MaterialTheme.typography.titleSmall)
                 if (showTrackSwitch) {
                     CheckboxSettingRow(
                         title = stringResource(R.string.edit_track_switch_title),
@@ -577,17 +577,6 @@ private fun RunningTourConflictBanner() {
             )
         }
     }
-}
-
-/** Überschrift einer nicht aufklappbaren Formulargruppe, z. B. "Tour" oder "Zeitraum". */
-@Composable
-private fun SectionHeading(text: String) {
-    Text(
-        text,
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 @Composable

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.restvolt.camperlog.R
+import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.settings.LocationSettings
 import app.restvolt.camperlog.ui.settings.ReminderLeadDaysRow
 import app.restvolt.camperlog.ui.settings.SwitchSettingRow
@@ -153,18 +154,10 @@ private fun SettingsPage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 24.dp),
         )
-        Text(
-            stringResource(R.string.settings_appearance),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        SectionHeading(stringResource(R.string.settings_appearance))
         ThemeModeRadioGroup(themeMode, onThemeModeChange)
         Spacer(Modifier.height(16.dp))
-        Text(
-            stringResource(R.string.settings_reminders),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        SectionHeading(stringResource(R.string.settings_reminders))
         ReminderLeadDaysRow(leadDays, onLeadDaysChange)
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ import app.restvolt.camperlog.ui.BackTopBar
 import app.restvolt.camperlog.ui.DiscardChangesDialog
 import app.restvolt.camperlog.ui.EmptyHint
 import app.restvolt.camperlog.ui.SectionCard
+import app.restvolt.camperlog.ui.SectionHeading
 
 /**
  * Formular zum Anlegen und Bearbeiten einer Checklisten-Vorlage. [onDone] verlässt es ohne, [onSaved]
@@ -173,7 +175,7 @@ private fun TemplateForm(state: ChecklistTemplateEditUiState, viewModel: Checkli
             }
         }
         SectionCard {
-            Text(stringResource(R.string.checklist_template_items_title), style = MaterialTheme.typography.titleSmall)
+            SectionHeading(stringResource(R.string.checklist_template_items_title), style = MaterialTheme.typography.titleSmall, color = Color.Unspecified)
             input.items.forEachIndexed { index, text ->
                 ItemRow(
                     number = index + 1,
