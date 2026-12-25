@@ -26,8 +26,12 @@ interface AttachmentDao {
     @Query("SELECT file_name FROM attachments WHERE id = :id")
     suspend fun getFileName(id: Long): String?
 
-    @Query("UPDATE attachments SET latitude = :latitude, longitude = :longitude, updated_at = :updatedAtMillis WHERE id = :id")
-    suspend fun updateLocation(id: Long, latitude: Double, longitude: Double, updatedAtMillis: Long)
+    /** Setzt die Koordinaten des Anhangs [id]; [sizeBytes] ist die neue Dateigröße, `null` lässt die gespeicherte unverändert. */
+    @Query(
+        "UPDATE attachments SET latitude = :latitude, longitude = :longitude, size_bytes = COALESCE(:sizeBytes, size_bytes), " +
+            "updated_at = :updatedAtMillis WHERE id = :id",
+    )
+    suspend fun updateLocation(id: Long, latitude: Double, longitude: Double, sizeBytes: Long?, updatedAtMillis: Long)
 
     @Query("UPDATE attachments SET caption = :caption, updated_at = :updatedAtMillis WHERE id = :id")
     suspend fun updateCaption(id: Long, caption: String, updatedAtMillis: Long)

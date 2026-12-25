@@ -40,8 +40,8 @@ class RoomAttachmentRepository(
     override suspend fun setLocation(id: Long, latitude: Double, longitude: Double) {
         require(latitude in LATITUDE_RANGE && longitude in LONGITUDE_RANGE) { "Koordinaten außerhalb des gültigen Bereichs" }
         val fileName = dao.getFileName(id) ?: return
-        dao.updateLocation(id, latitude, longitude, clock().toEpochMilli())
-        fileStore.writeLocation(fileName, latitude, longitude)
+        val sizeBytes = fileStore.writeLocation(fileName, latitude, longitude)
+        dao.updateLocation(id, latitude, longitude, sizeBytes, clock().toEpochMilli())
     }
 
     override suspend fun updateCaption(id: Long, caption: String) = dao.updateCaption(id, caption, clock().toEpochMilli())
