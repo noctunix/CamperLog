@@ -1,6 +1,7 @@
 package app.restvolt.camperlog.ui.vehicle
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.domain.formatDate
 import app.restvolt.camperlog.ui.CamperLogNavHost
 import app.restvolt.camperlog.ui.FakeAttachmentFileStore
@@ -161,6 +163,16 @@ class VehicleDocumentFlowTest {
         compose.onNode(hasText("fällig in", substring = true) and hasClickAction()).performClick()
         compose.onNodeWithText("KFZ-Police").assertExists()
         compose.onNodeWithText("Versicherung").assertExists()
+    }
+
+    @Test
+    fun documentRowWithoutExpiryHasAFullSizeTouchTarget() {
+        start()
+        openNewDocumentForm()
+        titleField().performTextInput("Zulassung")
+        backKeepingChanges()
+
+        compose.onNode(hasText("Zulassung") and hasClickAction()).assertHeightIsAtLeast(48.dp)
     }
 
     /**

@@ -2,7 +2,6 @@ package app.restvolt.camperlog.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -64,9 +62,11 @@ import app.restvolt.camperlog.domain.formatCoordinates
 import app.restvolt.camperlog.domain.parseLocationText
 import app.restvolt.camperlog.domain.tileCacheMegabytes
 import app.restvolt.camperlog.share.openNotificationSettings
+import app.restvolt.camperlog.ui.CollapsibleSection
 import app.restvolt.camperlog.ui.DateField
 import app.restvolt.camperlog.ui.LocationCaptureHandlers
 import app.restvolt.camperlog.ui.LocationCaptureSection
+import app.restvolt.camperlog.ui.clickableRow
 import app.restvolt.camperlog.ui.coordinatesContentDescription
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.rememberLocationCaptureHandlers
@@ -109,6 +109,7 @@ internal fun <T> RadioGroup(options: List<T>, selected: T, onSelect: (T) -> Unit
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option) }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -137,6 +138,7 @@ internal fun <T> RadioOptionGroup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option) }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -206,8 +208,7 @@ internal fun ReminderChoiceRow(label: String, valueText: String, onClick: () -> 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClickLabel = description, onClick = onClick)
+            .clickableRow(stringResource(R.string.action_change), onClick = onClick)
             .semantics { contentDescription = description },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -318,33 +319,18 @@ internal fun IntChoiceDialog(
 @Composable
 internal fun WeatherTransferDetailRow() {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val title = stringResource(R.string.settings_weather_detail_toggle)
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(onClick = { expanded = !expanded })
-                .semantics { role = Role.Button },
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Icon(
-                painterResource(R.drawable.ic_arrow_drop_down),
-                contentDescription = stringResource(if (expanded) R.string.cd_collapse_section else R.string.cd_expand_section, title),
-                modifier = Modifier.rotate(if (expanded) 180f else 0f),
-                tint = MaterialTheme.colorScheme.outline,
-            )
-        }
-        if (expanded) {
-            Text(
-                stringResource(R.string.about_privacy_bullet_weather_map),
-                modifier = Modifier.padding(bottom = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    CollapsibleSection(
+        title = stringResource(R.string.settings_weather_detail_toggle),
+        expanded = expanded,
+        onToggle = { expanded = !expanded },
+        summary = null,
+    ) {
+        Text(
+            stringResource(R.string.about_privacy_bullet_weather_map),
+            modifier = Modifier.padding(bottom = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

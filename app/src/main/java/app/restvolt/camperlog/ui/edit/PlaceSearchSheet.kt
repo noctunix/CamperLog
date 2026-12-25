@@ -1,6 +1,5 @@
 package app.restvolt.camperlog.ui.edit
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +45,7 @@ import app.restvolt.camperlog.domain.PlaceSearchController
 import app.restvolt.camperlog.domain.PlaceSearchHit
 import app.restvolt.camperlog.domain.PlaceSearchState
 import app.restvolt.camperlog.domain.placeCategoryKind
+import app.restvolt.camperlog.ui.clickableRow
 import app.restvolt.camperlog.ui.labelRes
 
 /**
@@ -135,9 +135,10 @@ private fun PlaceSearchResults(state: PlaceSearchState, onPick: (PlaceSearchHit)
         )
         is PlaceSearchState.Results -> LazyColumn(Modifier.heightIn(max = 360.dp)) {
             items(state.hits) { hit ->
+                val selectLabel = stringResource(R.string.action_select)
                 ListItem(
                     supportingContent = placeSearchKind(hit)?.let { { Text(it) } },
-                    modifier = Modifier.clickable { onPick(hit) },
+                    modifier = Modifier.clickableRow(selectLabel) { onPick(hit) },
                 ) {
                     Text(hit.displayName, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }

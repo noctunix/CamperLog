@@ -1,6 +1,12 @@
 package app.restvolt.camperlog.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -116,6 +122,20 @@ class AttachmentsFlowTest {
 
         compose.onNodeWithContentDescription("Foto 1 von 1").assertExists()
         assertEquals(1, attachments.attachments.size)
+    }
+
+    @Test
+    fun photoStripButtonsNameTheirActionAndRole() {
+        val existing = station(id = 1, name = "Camping Moskenes")
+        start(listOf(existing), listOf(lofoten()))
+        openStationDetail("Camping Moskenes")
+
+        compose.onNodeWithContentDescription("Foto hinzufügen").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        compose.onNodeWithContentDescription("Foto hinzufügen").performClick()
+        compose.onNodeWithText("Aus der Galerie wählen").performClick()
+
+        compose.onNodeWithContentDescription("Foto 1 von 1")
+            .assert(SemanticsMatcher("Klickbeschriftung Öffnen") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Öffnen" })
     }
 
     @Test

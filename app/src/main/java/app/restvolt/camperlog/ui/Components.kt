@@ -37,8 +37,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +138,13 @@ fun TabTopBar(
     )
 }
 
+/**
+ * Macht das Element zu einer klickbaren Zeile mit mindestens 48 dp Höhe. [onClickLabel] nennt für
+ * Screenreader die Handlung ("Auswählen", nicht den Inhalt), [role] die Art des Elements.
+ */
+fun Modifier.clickableRow(onClickLabel: String, role: Role = Role.Button, onClick: () -> Unit): Modifier =
+    heightIn(min = 48.dp).clickable(onClickLabel = onClickLabel, role = role, onClick = onClick)
+
 /** Lässt Screenreader Änderungen am Inhalt dieses Elements höflich, also ohne Unterbrechung, ansagen. */
 fun Modifier.announceChanges(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
@@ -202,6 +209,7 @@ fun EmptyHint(text: String, modifier: Modifier = Modifier) {
 /**
  * Aufklappbarer Abschnitt mit Überschrift; eingeklappt zeigt er [summary] klein darunter, sofern
  * gesetzt. [actions] steht zwischen Überschrift und Klapp-Symbol, z. B. ein eigener Bearbeiten-Button.
+ * Der Zustand wird als `stateDescription` am Kopf angesagt, das Symbol ist rein dekorativ.
  */
 @Composable
 fun CollapsibleSection(
@@ -212,13 +220,18 @@ fun CollapsibleSection(
     actions: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val stateLabel = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(onClick = onToggle)
-                .semantics { role = Role.Button },
+                .clickable(
+                    onClickLabel = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
+                    role = Role.Button,
+                    onClick = onToggle,
+                )
+                .semantics { stateDescription = stateLabel },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -230,7 +243,7 @@ fun CollapsibleSection(
             actions()
             Icon(
                 painterResource(R.drawable.ic_expand_more),
-                contentDescription = stringResource(if (expanded) R.string.cd_collapse_section else R.string.cd_expand_section, title),
+                contentDescription = null,
                 modifier = Modifier.rotate(if (expanded) 180f else 0f),
                 tint = MaterialTheme.colorScheme.outline,
             )

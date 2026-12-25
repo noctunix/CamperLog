@@ -5,11 +5,9 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -61,6 +58,8 @@ import app.restvolt.camperlog.R
 import app.restvolt.camperlog.share.copyToClipboard
 import app.restvolt.camperlog.share.tryStart
 import app.restvolt.camperlog.ui.BackTopBar
+import app.restvolt.camperlog.ui.CollapsibleSection
+import app.restvolt.camperlog.ui.clickableRow
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -197,10 +196,11 @@ fun AboutScreen(onBack: () -> Unit, guidedTours: List<GuidedTourEntry>) {
                 GuidedTourRow(tour)
             }
             item {
-                AboutSection(
+                CollapsibleSection(
                     title = stringResource(R.string.about_section_source),
                     expanded = sourceExpanded,
                     onToggle = { sourceExpanded = !sourceExpanded },
+                    summary = null,
                 ) {
                     Text(stringResource(R.string.about_source_body), style = MaterialTheme.typography.bodyMedium)
                     AboutLink(stringResource(R.string.about_link_repo)) {
@@ -212,10 +212,11 @@ fun AboutScreen(onBack: () -> Unit, guidedTours: List<GuidedTourEntry>) {
                 }
             }
             item {
-                AboutSection(
+                CollapsibleSection(
                     title = stringResource(R.string.about_section_license),
                     expanded = licenseExpanded,
                     onToggle = { licenseExpanded = !licenseExpanded },
+                    summary = null,
                 ) {
                     Text(stringResource(R.string.about_license_body), style = MaterialTheme.typography.bodyMedium)
                     AboutLink(stringResource(R.string.about_link_license_text)) { showLicenseText = true }
@@ -225,16 +226,18 @@ fun AboutScreen(onBack: () -> Unit, guidedTours: List<GuidedTourEntry>) {
                 }
             }
             item {
-                AboutSection(
+                CollapsibleSection(
                     title = stringResource(R.string.about_section_third_party),
                     expanded = thirdPartyExpanded,
                     onToggle = { thirdPartyExpanded = !thirdPartyExpanded },
+                    summary = null,
                 ) {
+                    val openLinkLabel = stringResource(R.string.action_open_link)
                     ThirdPartyLibraries.entries.forEach { library ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { openExternalLink(scope, context, snackbar, noAppAvailable, library.url) }
+                                .clickableRow(openLinkLabel) { openExternalLink(scope, context, snackbar, noAppAvailable, library.url) }
                                 .padding(vertical = 6.dp),
                         ) {
                             Text(library.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
@@ -248,10 +251,11 @@ fun AboutScreen(onBack: () -> Unit, guidedTours: List<GuidedTourEntry>) {
                 }
             }
             item {
-                AboutSection(
+                CollapsibleSection(
                     title = stringResource(R.string.about_section_data_sources),
                     expanded = dataSourcesExpanded,
                     onToggle = { dataSourcesExpanded = !dataSourcesExpanded },
+                    summary = null,
                 ) {
                     AboutLink(stringResource(R.string.about_link_osm_attribution)) {
                         openExternalLink(scope, context, snackbar, noAppAvailable, osmCopyrightUri)
@@ -268,10 +272,11 @@ fun AboutScreen(onBack: () -> Unit, guidedTours: List<GuidedTourEntry>) {
                 }
             }
             item {
-                AboutSection(
+                CollapsibleSection(
                     title = stringResource(R.string.about_section_privacy),
                     expanded = privacyExpanded,
                     onToggle = { privacyExpanded = !privacyExpanded },
+                    summary = null,
                 ) {
                     listOf(
                         R.string.about_privacy_bullet_opt_in,
@@ -317,43 +322,6 @@ fun AboutScreen(onBack: () -> Unit, guidedTours: List<GuidedTourEntry>) {
 internal fun openExternalLink(scope: CoroutineScope, context: Context, snackbar: SnackbarHostState, noAppMessage: String, url: String) {
     if (!context.tryStart(Intent(Intent.ACTION_VIEW, url.toUri()))) {
         scope.launch { snackbar.showSnackbar(noAppMessage, withDismissAction = true) }
-    }
-}
-
-@Composable
-private fun AboutSection(
-    title: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                title,
-                modifier = Modifier.weight(1f).semantics { heading() },
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Icon(
-                painterResource(R.drawable.ic_arrow_drop_down),
-                contentDescription = stringResource(
-                    if (expanded) R.string.cd_collapse_about_section else R.string.cd_expand_about_section,
-                    title,
-                ),
-                modifier = Modifier.rotate(if (expanded) 180f else 0f),
-                tint = MaterialTheme.colorScheme.outline,
-            )
-        }
-        if (expanded) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
-        }
     }
 }
 

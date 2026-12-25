@@ -98,6 +98,7 @@ import app.restvolt.camperlog.domain.zoomCamera
 import app.restvolt.camperlog.share.tryStart
 import app.restvolt.camperlog.ui.BackTopBar
 import app.restvolt.camperlog.ui.announceChanges
+import app.restvolt.camperlog.ui.clickableRow
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.iconRes
 import app.restvolt.camperlog.ui.guide.guideAnchor
@@ -513,13 +514,14 @@ private fun StationListSheet(
             }
         }
         Text(summary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleSmall)
-        val detailsLabel = stringResource(R.string.map_details_button)
+        val selectLabel = stringResource(R.string.map_marker_select_action)
+        val detailsLabel = stringResource(R.string.tours_open_details)
         LazyColumn(Modifier.height(320.dp)) {
             items(located, key = Station::id) { station ->
                 ListItem(
                     supportingContent = { Text(formatDate(station.date, locale)) },
                     leadingContent = { Icon(painterResource(station.type.iconRes), contentDescription = null) },
-                    modifier = Modifier.clickable(onClickLabel = detailsLabel) { onSelectLocated(station) },
+                    modifier = Modifier.clickableRow(selectLabel) { onSelectLocated(station) },
                 ) {
                     Text(station.name.ifBlank { stringResource(station.type.labelRes) })
                 }
@@ -528,7 +530,7 @@ private fun StationListSheet(
                 ListItem(
                     supportingContent = { Text("${formatDate(station.date, locale)} · ${stringResource(R.string.map_unlocated_hint)}") },
                     leadingContent = { Icon(painterResource(station.type.iconRes), contentDescription = null) },
-                    modifier = Modifier.clickable { onOpenStation(station.id) },
+                    modifier = Modifier.clickableRow(detailsLabel) { onOpenStation(station.id) },
                 ) {
                     Text(station.name.ifBlank { stringResource(station.type.labelRes) })
                 }

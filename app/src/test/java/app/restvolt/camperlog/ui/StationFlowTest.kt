@@ -3,6 +3,8 @@ package app.restvolt.camperlog.ui
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
@@ -16,7 +18,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -186,11 +188,14 @@ class StationFlowTest {
         compose.onAllNodesWithText("Station hinzufügen").onFirst().performClick()
     }
 
+    /** Kopf eines eingeklappten Abschnitts; der Zustand steht als `stateDescription` am Kopf. */
+    private fun collapsedHeader(title: String) =
+        hasText(title) and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Zugeklappt")
+
     private fun expandDetails() {
         listOf("Platz & Ausstattung", "Verbindung", "Erweitert").forEach { title ->
-            val description = "Abschnitt „$title“ anzeigen"
-            if (compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNodeWithContentDescription(description).performScrollTo().performClick()
+            if (compose.onAllNodes(collapsedHeader(title)).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNode(collapsedHeader(title)).performScrollTo().performClick()
             }
         }
     }
@@ -755,7 +760,7 @@ class StationFlowTest {
         // Nur die manuelle Zeile, noch keine abgeleitete Abrechnung: kein Hinweis.
         compose.onNodeWithText(hintText).assertDoesNotExist()
 
-        compose.onNodeWithContentDescription("Abschnitt „Strom“ anzeigen").performScrollTo().performClick()
+        compose.onNode(collapsedHeader("Strom")).performScrollTo().performClick()
         compose.onNodeWithText("nach Verbrauch").performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText("Preis je kWh (€)")).performScrollTo().performTextInput("0,50")
         compose.onNode(hasSetTextAction() and hasText("Zählerstand Anfang (kWh)")).performScrollTo().performTextInput("100")

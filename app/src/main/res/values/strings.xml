@@ -8,6 +8,14 @@
     <string name="action_close">Close</string>
     <string name="action_ok">OK</string>
     <string name="action_now">Now</string>
+    <string name="action_select">Select</string>
+    <string name="action_change">Change</string>
+    <string name="action_open">Open</string>
+    <string name="action_open_link">Open link</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
     <string name="yes">yes</string>
     <string name="no">no</string>
     <string name="tour_not_found">This tour no longer exists.</string>
@@ -736,8 +744,6 @@
     <string name="about_privacy_bullet_local">All data stays on this device.</string>
     <string name="about_privacy_bullet_backup">Backups are only created when you export them, or when you turn on automatic backups into your chosen backup folder.</string>
     <string name="about_privacy_bullet_uninstall">Uninstalling the app deletes all its data.</string>
-    <string name="cd_expand_about_section">Show \"%1$s\" section</string>
-    <string name="cd_collapse_about_section">Hide \"%1$s\" section</string>
 
     <!-- Keep Android Open -->
     <string name="title_keep_android_open">Android\'s openness is under threat</string>
@@ -1049,8 +1055,6 @@
     <string name="station_fuel_price_per_liter">Price per liter</string>
     <string name="station_summary_field">%1$s: %2$s</string>
     <string name="station_summary_none">–</string>
-    <string name="cd_expand_section">Show \"%1$s\" section</string>
-    <string name="cd_collapse_section">Hide \"%1$s\" section</string>
 
     <!-- Stop validation -->
     <string name="error_coordinates_incomplete">Enter both coordinates, or none</string>

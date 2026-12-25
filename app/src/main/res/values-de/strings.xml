@@ -8,6 +8,14 @@
     <string name="action_close">Schließen</string>
     <string name="action_ok">OK</string>
     <string name="action_now">Jetzt</string>
+    <string name="action_select">Auswählen</string>
+    <string name="action_change">Ändern</string>
+    <string name="action_open">Öffnen</string>
+    <string name="action_open_link">Link öffnen</string>
+    <string name="action_expand">Aufklappen</string>
+    <string name="action_collapse">Zuklappen</string>
+    <string name="state_expanded">Aufgeklappt</string>
+    <string name="state_collapsed">Zugeklappt</string>
     <string name="yes">ja</string>
     <string name="no">nein</string>
     <string name="tour_not_found">Diese Tour gibt es nicht mehr.</string>
@@ -726,8 +734,6 @@
     <string name="about_privacy_bullet_local">Alle Daten bleiben auf diesem Gerät.</string>
     <string name="about_privacy_bullet_backup">Sicherungen entstehen nur, wenn du sie exportierst oder automatische Sicherungen in deinen gewählten Sicherungsordner einschaltest.</string>
     <string name="about_privacy_bullet_uninstall">Beim Deinstallieren werden alle Daten gelöscht.</string>
-    <string name="cd_expand_about_section">Abschnitt \"%1$s\" anzeigen</string>
-    <string name="cd_collapse_about_section">Abschnitt \"%1$s\" ausblenden</string>
 
     <!-- Keep Android Open -->
     <string name="title_keep_android_open">Android droht die Abschottung</string>
@@ -1038,8 +1044,6 @@
     <string name="station_fuel_price_per_liter">Preis pro Liter</string>
     <string name="station_summary_field">%1$s: %2$s</string>
     <string name="station_summary_none">–</string>
-    <string name="cd_expand_section">Abschnitt „%1$s“ anzeigen</string>
-    <string name="cd_collapse_section">Abschnitt „%1$s“ verbergen</string>
 
     <!-- Stationsvalidierung -->
     <string name="error_coordinates_incomplete">Beide Koordinaten angeben oder keine</string>

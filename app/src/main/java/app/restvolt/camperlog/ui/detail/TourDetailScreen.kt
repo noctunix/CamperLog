@@ -99,6 +99,7 @@ import app.restvolt.camperlog.ui.FinishTourDialog
 import app.restvolt.camperlog.ui.LabeledValue
 import app.restvolt.camperlog.ui.SectionCard
 import app.restvolt.camperlog.ui.StationTypePickerSheet
+import app.restvolt.camperlog.ui.clickableRow
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.guide.guideAnchor
 import app.restvolt.camperlog.ui.iconRes
@@ -856,7 +857,7 @@ private fun ChecklistRow(checklist: Checklist, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = openLabel, onClick = onClick)
+            .clickableRow(openLabel, onClick = onClick)
             .padding(vertical = 8.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
     ) {

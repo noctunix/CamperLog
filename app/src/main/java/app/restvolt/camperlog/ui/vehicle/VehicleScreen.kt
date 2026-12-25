@@ -79,6 +79,7 @@ import app.restvolt.camperlog.ui.SectionCard
 import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.TabTopBar
 import app.restvolt.camperlog.ui.VehicleSwitcherTitle
+import app.restvolt.camperlog.ui.clickableRow
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.iconRes
 import app.restvolt.camperlog.ui.labelRes
@@ -395,7 +396,7 @@ private fun DocumentRow(document: VehicleDocument, today: LocalDate, locale: Loc
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.document_detail_edit), onClick = onClick)
+            .clickableRow(stringResource(R.string.document_detail_edit), onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

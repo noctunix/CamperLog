@@ -1,6 +1,5 @@
 package app.restvolt.camperlog.ui.checklists
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.domain.ChecklistTemplate
+import app.restvolt.camperlog.ui.clickableRow
 
 /**
  * Vorlagenauswahl vor dem Starten einer Checkliste. Ohne Vorlagen bietet sie zunächst nur an, die
@@ -85,13 +85,14 @@ fun ChecklistTemplatePickerSheet(
                 }
             }
         } else {
+            val selectLabel = stringResource(R.string.action_select)
             LazyColumn(Modifier.navigationBarsPadding()) {
                 items(templates, key = ChecklistTemplate::id) { template ->
                     ListItem(
                         supportingContent = {
                             Text(pluralStringResource(R.plurals.checklist_template_item_count, template.items.size, template.items.size))
                         },
-                        modifier = Modifier.clickable { onSelect(template) },
+                        modifier = Modifier.clickableRow(selectLabel) { onSelect(template) },
                     ) {
                         Text(template.name)
                     }

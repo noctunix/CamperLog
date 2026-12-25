@@ -2,10 +2,17 @@ package app.restvolt.camperlog.ui.about
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.BuildConfig
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.ui.theme.CamperLogTheme
@@ -50,6 +57,17 @@ class AboutScreenTest {
 
         compose.onNodeWithText("Quellcode").performScrollTo().performClick()
         compose.onNodeWithText("Repository öffnen").assertDoesNotExist()
+    }
+
+    @Test
+    fun sectionHeaderAnnouncesItsStateAndKeepsAFullSizeTouchTarget() {
+        start()
+
+        val header = compose.onNode(hasText("Quellcode") and hasClickAction())
+        header.performScrollTo().assertHeightIsAtLeast(48.dp)
+        header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Zugeklappt"))
+        header.performClick()
+        header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Aufgeklappt"))
     }
 
     @Test

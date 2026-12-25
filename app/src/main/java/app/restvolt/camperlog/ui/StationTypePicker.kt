@@ -1,6 +1,5 @@
 package app.restvolt.camperlog.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -39,11 +38,12 @@ fun StationTypePickerSheet(onSelect: (StationType) -> Unit, onDismiss: () -> Uni
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
+        val selectLabel = stringResource(R.string.action_select)
         LazyColumn(Modifier.navigationBarsPadding()) {
             items(StationType.entries) { type ->
                 ListItem(
                     leadingContent = { Icon(painterResource(type.iconRes), contentDescription = null) },
-                    modifier = Modifier.clickable { onSelect(type) },
+                    modifier = Modifier.clickableRow(selectLabel) { onSelect(type) },
                 ) {
                     Text(stringResource(type.labelRes))
                 }

@@ -109,6 +109,7 @@ import app.restvolt.camperlog.ui.LabeledValue
 import app.restvolt.camperlog.ui.SectionCard
 import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.announceChanges
+import app.restvolt.camperlog.ui.clickableRow
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.labelRes
 import java.text.NumberFormat
@@ -587,13 +588,13 @@ private fun LoadComparePickerDialog(profiles: List<LoadProfile>, onDismiss: () -
         title = { Text(stringResource(R.string.load_compare_picker_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val selectLabel = stringResource(R.string.action_select)
                 profiles.forEach { profile ->
                     Text(
                         profile.name,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable(onClick = { onSelect(profile) }),
+                            .clickableRow(selectLabel) { onSelect(profile) },
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
