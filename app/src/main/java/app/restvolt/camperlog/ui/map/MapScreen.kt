@@ -97,6 +97,7 @@ import app.restvolt.camperlog.domain.visibleTiles
 import app.restvolt.camperlog.domain.zoomCamera
 import app.restvolt.camperlog.share.tryStart
 import app.restvolt.camperlog.ui.BackTopBar
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.iconRes
 import app.restvolt.camperlog.ui.guide.guideAnchor
@@ -467,7 +468,7 @@ private fun TileFailureBanner(onRetry: () -> Unit, modifier: Modifier = Modifier
             Spacer(Modifier.width(8.dp))
             Text(
                 stringResource(R.string.map_tile_failure_banner),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).announceChanges(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
@@ -482,7 +483,7 @@ private fun SelectedStationCard(station: Station, locale: Locale, onDetails: () 
         Row(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(station.type.iconRes), contentDescription = null)
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.announceChanges()) {
                 Text(station.name.ifBlank { stringResource(station.type.labelRes) }, style = MaterialTheme.typography.titleSmall)
                 Text(formatDate(station.date, locale), style = MaterialTheme.typography.bodySmall)
             }

@@ -1,5 +1,9 @@
 package app.restvolt.camperlog.ui
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
@@ -86,7 +90,7 @@ class ChecklistFlowTest {
         compose.onNodeWithText("Erledigt: 0/12").assertExists()
         compose.onNodeWithText("Dachluken und Fenster schließen").performClick()
 
-        compose.onNodeWithText("Erledigt: 1/12").assertExists()
+        compose.onNodeWithText("Erledigt: 1/12").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test

@@ -64,6 +64,7 @@ import app.restvolt.camperlog.ui.EmptyHint
 import app.restvolt.camperlog.ui.SectionHeading
 import app.restvolt.camperlog.ui.TabTopBar
 import app.restvolt.camperlog.ui.VehicleSwitcherTitle
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.iconRes
 import app.restvolt.camperlog.ui.labelRes
@@ -164,7 +165,7 @@ fun StationsScreen(
             when {
                 state.isLoading -> Unit
                 !state.hasAnyStation -> item { EmptyHint(stringResource(R.string.stations_empty)) }
-                state.stations.isEmpty() -> item { EmptyHint(stringResource(R.string.stations_no_match)) }
+                state.stations.isEmpty() -> item { EmptyHint(stringResource(R.string.stations_no_match), Modifier.announceChanges()) }
                 else -> groups.forEach { (month, stationsOfMonth) ->
                     stickyHeader(key = month) {
                         Surface(color = MaterialTheme.colorScheme.background) {

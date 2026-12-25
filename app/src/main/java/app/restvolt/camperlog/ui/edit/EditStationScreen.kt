@@ -123,6 +123,7 @@ import app.restvolt.camperlog.ui.TimeField
 import app.restvolt.camperlog.ui.WeatherFetchRow
 import app.restvolt.camperlog.ui.WeatherRefreshRow
 import app.restvolt.camperlog.ui.WeatherSummary
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.attachments.AndroidAttachmentPickers
 import app.restvolt.camperlog.ui.attachments.AttachmentPickers
 import app.restvolt.camperlog.ui.attachments.PhotoAttachmentsSection
@@ -972,6 +973,7 @@ private fun ServicesChips(allowed: Set<StationService>, selected: Set<StationSer
     if (allowed.any { it in SYNCED_SERVICE_LOG_TYPES }) {
         Text(
             error ?: stringResource(R.string.station_services_logbook_hint),
+            modifier = if (error != null) Modifier.announceChanges() else Modifier,
             style = MaterialTheme.typography.bodySmall,
             color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )

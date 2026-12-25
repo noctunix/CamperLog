@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.ui.SectionHeading
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.settings.LocationSettings
 import app.restvolt.camperlog.ui.settings.ReminderLeadDaysRow
 import app.restvolt.camperlog.ui.settings.SwitchSettingRow
@@ -232,7 +233,8 @@ private fun TourControls(pagerState: PagerState, scope: CoroutineScope, onFinish
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
-                .semantics(mergeDescendants = true) { contentDescription = stepDescription },
+                .semantics(mergeDescendants = true) { contentDescription = stepDescription }
+                .announceChanges(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

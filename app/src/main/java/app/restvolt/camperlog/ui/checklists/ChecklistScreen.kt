@@ -40,6 +40,7 @@ import app.restvolt.camperlog.domain.checkedCount
 import app.restvolt.camperlog.domain.isComplete
 import app.restvolt.camperlog.ui.BackTopBar
 import app.restvolt.camperlog.ui.EmptyHint
+import app.restvolt.camperlog.ui.announceChanges
 
 /**
  * Eine gestartete Checkliste: jedes Häkchen speichert sofort. [onDelete] löscht die Checkliste ohne
@@ -107,7 +108,7 @@ private fun ChecklistContent(checklist: Checklist, onToggle: (Int) -> Unit, modi
                 stringResource(R.string.checklist_progress, checklist.checkedCount, checklist.items.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = 8.dp).announceChanges(),
             )
         }
         itemsIndexed(checklist.items) { index, item -> ChecklistItemRow(item, onToggle = { onToggle(index) }) }
@@ -117,7 +118,7 @@ private fun ChecklistContent(checklist: Checklist, onToggle: (Int) -> Unit, modi
                     stringResource(R.string.checklist_done),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp),
+                    modifier = Modifier.padding(top = 16.dp).announceChanges(),
                 )
             }
         }

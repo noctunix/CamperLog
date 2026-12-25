@@ -168,10 +168,10 @@ fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.
     }
 }
 
-/** Zeile aus Bezeichnung links und Wert rechts. */
+/** Zeile aus Bezeichnung links und Wert rechts; Screenreader lesen beides als einen Eintrag. */
 @Composable
 fun LabeledValue(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             label,
             modifier = Modifier.weight(1f),

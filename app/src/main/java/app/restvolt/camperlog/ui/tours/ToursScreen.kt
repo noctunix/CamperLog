@@ -68,6 +68,7 @@ import app.restvolt.camperlog.domain.travelDaysBetween
 import app.restvolt.camperlog.ui.EmptyHint
 import app.restvolt.camperlog.ui.FinishTourDialog
 import app.restvolt.camperlog.ui.TabTopBar
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.guide.guideAnchor
 import app.restvolt.camperlog.ui.VehicleSwitcherTitle
 import app.restvolt.camperlog.ui.currentLocale
@@ -178,7 +179,7 @@ fun ToursScreen(
                         androidx.compose.material3.TextButton(onClick = onImportBackup) { Text(stringResource(R.string.data_import_title)) }
                     }
                 }
-                state.tours.isEmpty() -> item { EmptyHint(stringResource(R.string.tours_no_match)) }
+                state.tours.isEmpty() -> item { EmptyHint(stringResource(R.string.tours_no_match), Modifier.announceChanges()) }
                 else -> items(state.tours, key = Tour::id) { tour ->
                     val vehicleName = if (state.showAllVehicles) {
                         vehicleDisplayName(state.vehicles.firstOrNull { it.id == tour.vehicleId })

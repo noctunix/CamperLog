@@ -1,5 +1,9 @@
 package app.restvolt.camperlog.ui
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -129,6 +133,17 @@ class StationsFlowTest {
 
         compose.onNodeWithText("Camping Moskenes").assertExists()
         compose.onNodeWithText("Tankstelle Flensburg").assertDoesNotExist()
+    }
+
+    @Test
+    fun search_withoutMatchAnnouncesTheEmptyHint() {
+        start(stations = listOf(station(id = 1, name = "Camping Moskenes")))
+        openStationsTab()
+
+        compose.onNodeWithText("Station suchen").performTextInput("zzz")
+
+        compose.onNodeWithText("Keine Station passt zu Suche und Filter.")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test

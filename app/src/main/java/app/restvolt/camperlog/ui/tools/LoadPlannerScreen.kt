@@ -108,6 +108,7 @@ import app.restvolt.camperlog.ui.BackTopBar
 import app.restvolt.camperlog.ui.LabeledValue
 import app.restvolt.camperlog.ui.SectionCard
 import app.restvolt.camperlog.ui.SectionHeading
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.labelRes
 import java.text.NumberFormat
@@ -675,6 +676,7 @@ private fun ResultCard(vehicle: Vehicle, forecast: LoadForecast, locale: Locale,
         forecast.rearTireCheck?.let { LoadLimitRow(stringResource(R.string.load_result_rear_tires), it.valueKg, it, locale) }
         Text(
             stringResource(R.string.load_result_delta, formatSignedKg(forecast.deltaKg, locale)),
+            modifier = Modifier.announceChanges(),
             style = MaterialTheme.typography.bodyLarge,
         )
         val measuredFront = vehicle.measuredFrontAxleKg
