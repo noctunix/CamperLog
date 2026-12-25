@@ -90,6 +90,8 @@ import app.restvolt.camperlog.domain.panCamera
 import app.restvolt.camperlog.domain.screenPosition
 import app.restvolt.camperlog.domain.stationsForMap
 import app.restvolt.camperlog.domain.toLatLon
+import app.restvolt.camperlog.domain.splitTrackPointsAtGaps
+import app.restvolt.camperlog.domain.trackGaps
 import app.restvolt.camperlog.domain.trackPointsForMap
 import app.restvolt.camperlog.domain.visibleTiles
 import app.restvolt.camperlog.domain.zoomCamera
@@ -122,12 +124,16 @@ private const val TRACK_DOT_MIN_STEP_PX = 10f
 private const val TRACK_LABEL_MIN_SPACING_PX = 56f
 
 private val TrackDotColor = MapTrackColor
+
+/** Deckkraft der gestrichelten Linie über eine Lücke im Track. */
+private const val TRACK_GAP_ALPHA = 0.6f
+
 private val TrackLabelColor = Color(0xFF3E2318)
 
 /**
  * Compose slippy map of a tour or the stations tab: tile grid with pan/pinch/double-tap, zoom
  * buttons, fit-to-content, markers and dashed chronological connections, plus an accessible
- * station list in a bottom sheet. A recorded [track] is drawn per segment as a solid line.
+ * station list in a bottom sheet. A recorded [track] is drawn per segment as a solid line, gaps without positions dashed.
  * Re-fits on new stations or track points until the user moves the map. With [offline] no tiles are requested.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,6 +149,7 @@ fun MapScreen(
 ) {
     val located = remember(stations) { stationsForMap(stations) }
     val trackPointSegments = remember(track) { trackPointsForMap(track) }
+    val trackRuns = remember(track) { splitTrackPointsAtGaps(trackPointSegments, trackGaps(track)) }
     val fitPoints = remember(located, trackPointSegments) {
         located.mapNotNull { it.toLatLon() } + trackPointSegments.flatten().map { LatLon(it.latitude, it.longitude) }
     }
@@ -208,6 +215,7 @@ fun MapScreen(
                     tiles = tiles,
                     located = located,
                     trackPointSegments = trackPointSegments,
+                    trackRuns = trackRuns,
                     selectedStationId = selectedStationId,
                     onMarkerTap = { id -> selectedStationId = id },
                     viewportWidthPx = viewportWidthPx,
@@ -274,6 +282,7 @@ private fun MapCanvas(
     tiles: Map<TileCoord, TileState>,
     located: List<Station>,
     trackPointSegments: List<List<TrackPoint>>,
+    trackRuns: List<List<TrackPoint>>,
     selectedStationId: Long?,
     onMarkerTap: (Long) -> Unit,
     viewportWidthPx: Int,
@@ -332,11 +341,27 @@ private fun MapCanvas(
             }
 
             val trackWidth = 3.dp.toPx()
-            for (segment in trackPointSegments) {
-                val coordinates = segment.map { LatLon(it.latitude, it.longitude) }
+            for (run in trackRuns) {
+                val coordinates = run.map { LatLon(it.latitude, it.longitude) }
                 val path = trackPath(coordinates, camera, viewportWidthPx, viewportHeightPx) ?: continue
                 drawPath(path, color = Color.White, style = Stroke(width = trackWidth + 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 drawPath(path, color = MapTrackColor, style = Stroke(width = trackWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            // Unmittelbar aufeinanderfolgende Teilstücke desselben Segments grenzen an eine Lücke: gestrichelt als "unbekannt".
+            for ((before, after) in trackRuns.zipWithNext()) {
+                val from = before.last()
+                val to = after.first()
+                if (from.segment != to.segment) continue
+                val (x0, y0) = screenPosition(LatLon(from.latitude, from.longitude), camera, viewportWidthPx, viewportHeightPx)
+                val (x1, y1) = screenPosition(LatLon(to.latitude, to.longitude), camera, viewportWidthPx, viewportHeightPx)
+                drawLine(
+                    color = MapTrackColor.copy(alpha = TRACK_GAP_ALPHA),
+                    start = Offset(x0.toFloat(), y0.toFloat()),
+                    end = Offset(x1.toFloat(), y1.toFloat()),
+                    strokeWidth = trackWidth,
+                    cap = StrokeCap.Butt,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 14f)),
+                )
             }
 
             val dotRadius = 3.dp.toPx()
