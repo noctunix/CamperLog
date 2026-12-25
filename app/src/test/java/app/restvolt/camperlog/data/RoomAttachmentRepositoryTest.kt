@@ -124,6 +124,26 @@ class RoomAttachmentRepositoryTest {
     }
 
     @Test
+    fun setLocationStoresTheSizeOfTheRewrittenFile() = runTest {
+        val id = repository.add(attachment(fileName = "a.jpg"))
+        fileStore.sizeAfterLocationWrite = 4_321
+
+        repository.setLocation(id, 47.5, 11.0)
+
+        assertEquals(4_321L, repository.forOwner(AttachmentOwnerType.STATION, 1).single().sizeBytes)
+    }
+
+    @Test
+    fun setLocationKeepsTheSizeWhenTheFileIsMissing() = runTest {
+        val id = repository.add(attachment(fileName = "a.jpg"))
+        val before = repository.forOwner(AttachmentOwnerType.STATION, 1).single().sizeBytes
+
+        repository.setLocation(id, 47.5, 11.0)
+
+        assertEquals(before, repository.forOwner(AttachmentOwnerType.STATION, 1).single().sizeBytes)
+    }
+
+    @Test
     fun setLocationWithOutOfRangeCoordinatesThrows() = runTest {
         val id = repository.add(attachment())
 

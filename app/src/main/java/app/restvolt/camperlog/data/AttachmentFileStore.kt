@@ -107,9 +107,15 @@ interface AttachmentFileStore {
     /**
      * Schreibt [latitude]/[longitude] als GPS-EXIF in die Datei [fileName] (für
      * [app.restvolt.camperlog.domain.AttachmentRepository.setLocation]); ein No-op, wenn die Datei
-     * nicht existiert.
+     * nicht existiert. Das Neuschreiben der EXIF-Daten ändert die Dateigröße.
+     *
+     * @param fileName Datei im Anhangs-Ordner
+     * @param latitude Breitengrad
+     * @param longitude Längengrad
+     * @return die neue Dateigröße in Bytes, oder `null`, wenn die Datei nicht existiert
+     * @throws java.io.IOException wenn die Datei nicht neu geschrieben werden kann
      */
-    suspend fun writeLocation(fileName: String, latitude: Double, longitude: Double)
+    suspend fun writeLocation(fileName: String, latitude: Double, longitude: Double): Long?
 
     /** Löscht die Datei zu [fileName], falls noch vorhanden. */
     suspend fun delete(fileName: String)
@@ -181,12 +187,13 @@ class AndroidAttachmentFileStore(context: Context) : AttachmentFileStore {
         AttachmentImportResult.Success(ImportedAttachment.Document(fileName, sniffed, copied))
     }
 
-    override suspend fun writeLocation(fileName: String, latitude: Double, longitude: Double) = withContext(Dispatchers.IO) {
+    override suspend fun writeLocation(fileName: String, latitude: Double, longitude: Double): Long? = withContext(Dispatchers.IO) {
         val target = file(fileName)
-        if (!target.exists()) return@withContext
+        if (!target.exists()) return@withContext null
         val exif = ExifInterface(target)
         exif.setLatLong(latitude, longitude)
         exif.saveAttributes()
+        target.length()
     }
 
     override suspend fun delete(fileName: String) = withContext(Dispatchers.IO) {

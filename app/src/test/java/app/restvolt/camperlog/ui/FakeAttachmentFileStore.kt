@@ -18,6 +18,9 @@ class FakeAttachmentFileStore(private val directory: File = File(System.getPrope
     val deleted = mutableListOf<String>()
     val locationsWritten = mutableListOf<Triple<String, Double, Double>>()
 
+    /** Dateigröße, die [writeLocation] nach dem Schreiben meldet; `null` wie bei einer fehlenden Datei. */
+    var sizeAfterLocationWrite: Long? = null
+
     var nextPhotoResult: () -> AttachmentImportResult = {
         AttachmentImportResult.Success(
             ImportedAttachment.Photo(fileName = "${UUID.randomUUID()}.jpg", mimeType = "image/jpeg", sizeBytes = 1024, width = 100, height = 80),
@@ -35,8 +38,9 @@ class FakeAttachmentFileStore(private val directory: File = File(System.getPrope
 
     override fun file(fileName: String): File = File(directory, fileName)
 
-    override suspend fun writeLocation(fileName: String, latitude: Double, longitude: Double) {
+    override suspend fun writeLocation(fileName: String, latitude: Double, longitude: Double): Long? {
         locationsWritten += Triple(fileName, latitude, longitude)
+        return sizeAfterLocationWrite
     }
 
     override suspend fun delete(fileName: String) {

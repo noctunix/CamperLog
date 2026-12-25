@@ -25,8 +25,8 @@ interface AttachmentDao {
     @Query("SELECT file_name FROM attachments WHERE id = :id")
     suspend fun getFileName(id: Long): String?
 
-    @Query("UPDATE attachments SET latitude = :latitude, longitude = :longitude WHERE id = :id")
-    suspend fun updateLocation(id: Long, latitude: Double, longitude: Double)
+    @Query("UPDATE attachments SET latitude = :latitude, longitude = :longitude, size_bytes = COALESCE(:sizeBytes, size_bytes) WHERE id = :id")
+    suspend fun updateLocation(id: Long, latitude: Double, longitude: Double, sizeBytes: Long?)
 
     @Query("UPDATE attachments SET caption = :caption WHERE id = :id")
     suspend fun updateCaption(id: Long, caption: String)

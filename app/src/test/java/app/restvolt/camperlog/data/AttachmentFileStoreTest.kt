@@ -195,8 +195,9 @@ class AttachmentFileStoreTest {
         val source = writeJpeg(tempDir, "no-gps.jpg", width = 100, height = 100)
         val fileName = (store.importPhoto(source.toUri()) as AttachmentImportResult.Success).attachment.fileName
 
-        store.writeLocation(fileName, 47.5, 11.0)
+        val sizeBytes = store.writeLocation(fileName, 47.5, 11.0)
 
+        assertEquals(store.file(fileName).length(), sizeBytes)
         val latLong = ExifInterface(store.file(fileName)).latLong
         assertTrue(latLong != null)
         assertEquals(47.5, latLong!![0], 1e-6)
@@ -205,8 +206,7 @@ class AttachmentFileStoreTest {
 
     @Test
     fun writeLocation_forAMissingFileIsANoOp() = runTest {
-        store.writeLocation("does-not-exist.jpg", 47.5, 11.0)
-
+        assertEquals(null, store.writeLocation("does-not-exist.jpg", 47.5, 11.0))
         assertFalse(store.file("does-not-exist.jpg").exists())
     }
 
