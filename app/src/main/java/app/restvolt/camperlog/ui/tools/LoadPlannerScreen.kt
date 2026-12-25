@@ -60,6 +60,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.restvolt.camperlog.R
+import app.restvolt.camperlog.domain.AxleContribution
+import app.restvolt.camperlog.domain.AxleLoadSource
+import app.restvolt.camperlog.domain.AxleRelief
 import app.restvolt.camperlog.domain.LoadCategory
 import app.restvolt.camperlog.domain.LoadForecast
 import app.restvolt.camperlog.domain.LoadItem
@@ -81,6 +84,8 @@ import app.restvolt.camperlog.domain.MIN_LOAD_POSITION_CM
 import app.restvolt.camperlog.domain.MAX_LOAD_POSITION_CM
 import app.restvolt.camperlog.domain.MIN_LOAD_TANK_DENSITY_GRAMS_PER_LITRE
 import app.restvolt.camperlog.domain.Vehicle
+import app.restvolt.camperlog.domain.axleContributions
+import app.restvolt.camperlog.domain.axleRelief
 import app.restvolt.camperlog.domain.capacityDlOf
 import app.restvolt.camperlog.domain.compareProfiles
 import app.restvolt.camperlog.domain.densityGramsPerLitreToKgPerLitreInput
@@ -163,6 +168,9 @@ fun LoadPlannerScreen(
         } else {
             val plan = state.plan
             val selectedProfileId = state.selectedProfileId
+            val relief = remember(vehicle, plan, selectedProfileId, state.forecast) {
+                state.forecast?.let { axleRelief(vehicle, it, axleContributions(vehicle, plan, selectedProfileId)) }
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -187,6 +195,16 @@ fun LoadPlannerScreen(
                 }
                 state.forecast?.let { forecast ->
                     item(key = "result") { ResultCard(vehicle, forecast, locale, onEditVehicle = { onEditVehicle(vehicle.id) }) }
+                    relief?.let { shownRelief ->
+                        item(key = "axle_relief") {
+                            AxleReliefCard(
+                                relief = shownRelief,
+                                locale = locale,
+                                onItemClick = { editingItem = it },
+                                onTankClick = { tankSettingsKind = it },
+                            )
+                        }
+                    }
                     item(key = "side_view") {
                         LoadSideView(
                             vehicle = vehicle,
@@ -589,6 +607,84 @@ private fun ResultCard(vehicle: Vehicle, forecast: LoadForecast, locale: Locale,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun AxleReliefCard(relief: AxleRelief, locale: Locale, onItemClick: (LoadItem) -> Unit, onTankClick: (LoadTankKind) -> Unit) {
+    val front = relief.axleIndex == 0
+    val overloaded = relief.reserveKg < 0
+    val reserveKg = formatKg(abs(relief.reserveKg).roundToInt(), locale)
+    SectionCard {
+        SectionHeading(stringResource(if (front) R.string.load_relief_title_front else R.string.load_relief_title_rear))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_warning),
+                contentDescription = null,
+                tint = if (overloaded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                stringResource(if (overloaded) R.string.load_relief_over else R.string.load_relief_reserve, reserveKg),
+                color = if (overloaded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        relief.contributors.forEach { contribution ->
+            AxleContributorRow(contribution, relief.axleIndex, locale, onItemClick, onTankClick)
+        }
+        val shiftText = formatKg(relief.shiftKgPerTenKgMetre.roundToInt(), locale)
+        Text(
+            stringResource(if (front) R.string.load_relief_lever_front else R.string.load_relief_lever_rear, shiftText),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AxleContributorRow(
+    contribution: AxleContribution,
+    axleIndex: Int,
+    locale: Locale,
+    onItemClick: (LoadItem) -> Unit,
+    onTankClick: (LoadTankKind) -> Unit,
+) {
+    val source = contribution.source
+    val name = when (source) {
+        is AxleLoadSource.Item -> source.item.name
+        is AxleLoadSource.Tank -> stringResource(source.kind.labelRes)
+    }
+    val clickLabel = when (source) {
+        is AxleLoadSource.Item -> stringResource(R.string.load_item_dialog_title_edit)
+        is AxleLoadSource.Tank -> stringResource(R.string.load_tank_settings_action, name)
+    }
+    val axleKg = formatKg(contribution.axleKg[axleIndex].roundToInt(), locale)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(
+                onClickLabel = clickLabel,
+                onClick = {
+                    when (source) {
+                        is AxleLoadSource.Item -> onItemClick(source.item)
+                        is AxleLoadSource.Tank -> onTankClick(source.kind)
+                    }
+                },
+            ),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            stringResource(if (axleIndex == 0) R.string.load_relief_contributor_front else R.string.load_relief_contributor_rear, name, axleKg),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (contribution.behindRearAxle) {
+            Text(
+                stringResource(R.string.load_relief_behind_rear_axle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

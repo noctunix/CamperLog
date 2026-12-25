@@ -1571,6 +1571,15 @@
     <string name="load_result_delta">Änderung gegenüber der Wiegung: %1$s</string>
     <string name="load_result_based_on_weighing">Basierend auf der Wiegung vom %1$s: vorne %2$s, hinten %3$s</string>
     <string name="load_result_based_on_weighing_no_date">Basierend auf der Wiegung: vorne %1$s, hinten %2$s</string>
+    <string name="load_relief_title_front">Vorderachse entlasten</string>
+    <string name="load_relief_title_rear">Hinterachse entlasten</string>
+    <string name="load_relief_over">%1$s zu viel</string>
+    <string name="load_relief_reserve">Nur noch %1$s Reserve</string>
+    <string name="load_relief_contributor_front">%1$s · %2$s auf der Vorderachse</string>
+    <string name="load_relief_contributor_rear">%1$s · %2$s auf der Hinterachse</string>
+    <string name="load_relief_behind_rear_axle">Hinter der Hinterachse</string>
+    <string name="load_relief_lever_front">Je 10 kg, die du 1 m nach hinten verlagerst, entlasten die Vorderachse um %1$s.</string>
+    <string name="load_relief_lever_rear">Je 10 kg, die du 1 m nach vorn verlagerst, entlasten die Hinterachse um %1$s.</string>
     <string name="load_disclaimer">Vereinfachte Hebelrechnung mit zwei Achsen zur Planung. Verifiziere das Ergebnis immer durch eine echte Wiegung; keine Rechtsgrundlage.</string>
     <string name="load_warning_no_weighing">Für dieses Fahrzeug ist keine Wiegung erfasst; nur die Änderung gegenüber der Wiegung ist bekannt.</string>
     <string name="load_warning_no_wheelbase">Radstand nicht erfasst; Gegenstände mit bekannter Position können nicht auf die Achsen verteilt werden.</string>

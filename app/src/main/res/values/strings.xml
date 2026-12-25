@@ -1582,6 +1582,15 @@
     <string name="load_result_delta">Change compared to weighing: %1$s</string>
     <string name="load_result_based_on_weighing">Based on the weighing of %1$s: front %2$s, rear %3$s</string>
     <string name="load_result_based_on_weighing_no_date">Based on the weighing: front %1$s, rear %2$s</string>
+    <string name="load_relief_title_front">Relieve the front axle</string>
+    <string name="load_relief_title_rear">Relieve the rear axle</string>
+    <string name="load_relief_over">%1$s too much</string>
+    <string name="load_relief_reserve">Only %1$s reserve left</string>
+    <string name="load_relief_contributor_front">%1$s · %2$s on the front axle</string>
+    <string name="load_relief_contributor_rear">%1$s · %2$s on the rear axle</string>
+    <string name="load_relief_behind_rear_axle">Behind the rear axle</string>
+    <string name="load_relief_lever_front">For every 10 kg you move 1 m towards the rear, the front axle is relieved by %1$s.</string>
+    <string name="load_relief_lever_rear">For every 10 kg you move 1 m towards the front, the rear axle is relieved by %1$s.</string>
     <string name="load_disclaimer">Simplified two-axle lever calculation to help with planning. Always confirm with an actual weighing; this is not a legal basis.</string>
     <string name="load_warning_no_weighing">No weighing recorded for this vehicle; only the change compared to the weighing is known.</string>
     <string name="load_warning_no_wheelbase">Wheelbase not recorded; items with a known position cannot be distributed to the axles.</string>

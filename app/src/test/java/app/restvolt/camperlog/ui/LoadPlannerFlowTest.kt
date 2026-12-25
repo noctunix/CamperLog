@@ -211,4 +211,63 @@ class LoadPlannerFlowTest {
         compose.onNodeWithText("schon im Plan").assertExists()
         compose.onNodeWithText("Hinzufügen (0)").assertIsNotEnabled()
     }
+
+    private fun reliefItem(id: Long, name: String, massGrams: Long) = LoadItem(
+        id = id,
+        vehicleId = 1,
+        name = name,
+        category = LoadCategory.EQUIPMENT,
+        massGrams = massGrams,
+        positionCm = 300,
+        createdAt = Instant.EPOCH,
+        updatedAt = Instant.EPOCH,
+    )
+
+    private fun setReliefContent(allowedRearAxleKg: Int) {
+        val vehicle = defaultVehicle(name = "Camper").copy(
+            measuredFrontAxleKg = 1000,
+            measuredRearAxleKg = 500,
+            wheelbaseCm = 300,
+            allowedRearAxleKg = allowedRearAxleKg,
+        )
+        val loadPlans = FakeLoadPlanRepository(
+            items = listOf(reliefItem(5, "Grill", 10_000), reliefItem(6, "Fahrräder", 120_000)),
+            profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")),
+            itemStates = listOf(
+                LoadProfileItemState(profileId = 1, itemId = 5, active = true),
+                LoadProfileItemState(profileId = 1, itemId = 6, active = true),
+            ),
+        )
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, requestedVehicleId = null)
+        compose.setContent {
+            CamperLogTheme {
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {})
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun overloadedRearAxle_showsTheReliefCardWithTheHeaviestContributor_andOpensItsDialog() {
+        // Hinten 500 + 130 kg = 630 kg gegen 600 kg zulässig.
+        setReliefContent(allowedRearAxleKg = 600)
+
+        compose.onNodeWithText("Hinterachse entlasten").assertExists()
+        compose.onNodeWithText("30 kg zu viel").assertExists()
+        compose.onNodeWithText("Fahrräder \u00b7 120 kg auf der Hinterachse").assertExists()
+        compose.onNodeWithText("Grill \u00b7 10 kg auf der Hinterachse").assertExists()
+
+        compose.onNodeWithText("Fahrräder \u00b7 120 kg auf der Hinterachse").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Gegenstand bearbeiten").assertExists()
+    }
+
+    @Test
+    fun comfortableRearAxle_showsNoReliefCard() {
+        setReliefContent(allowedRearAxleKg = 2_000)
+
+        compose.onNodeWithText("Hinterachse entlasten").assertDoesNotExist()
+        compose.onNodeWithText("Vorderachse entlasten").assertDoesNotExist()
+    }
 }
