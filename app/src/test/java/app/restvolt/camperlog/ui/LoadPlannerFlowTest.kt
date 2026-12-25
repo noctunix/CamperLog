@@ -1,12 +1,15 @@
 package app.restvolt.camperlog.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import app.restvolt.camperlog.domain.LoadCategory
 import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadProfile
@@ -167,8 +170,9 @@ class LoadPlannerFlowTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Hinzufügen (0)").assertIsNotEnabled()
-        compose.onNodeWithText("Grill").performClick()
-        compose.onNodeWithText("Campingtisch").performClick()
+        // Semantik-Klick: nach performScrollTo kann die untere Leiste des Dialogs über der Zeile liegen.
+        compose.onNodeWithText("Grill").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Campingtisch").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText("Hinzufügen (2)").assertIsEnabled().performClick()
         compose.waitForIdle()
