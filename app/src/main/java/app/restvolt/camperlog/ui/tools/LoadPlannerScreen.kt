@@ -88,6 +88,7 @@ import app.restvolt.camperlog.domain.activeItemsOf
 import app.restvolt.camperlog.domain.axleContributions
 import app.restvolt.camperlog.domain.axleRelief
 import app.restvolt.camperlog.domain.capacityDlOf
+import app.restvolt.camperlog.domain.isItemActive
 import app.restvolt.camperlog.domain.compareProfiles
 import app.restvolt.camperlog.domain.densityGramsPerLitreToKgPerLitreInput
 import app.restvolt.camperlog.domain.formatCm
@@ -196,7 +197,9 @@ fun LoadPlannerScreen(
                         onCompare = { showComparePicker = true },
                         canStartChecklist = hasActiveItems,
                         onStartChecklist = { profile ->
-                            viewModel.startChecklist(profile) { NumberFormat.getIntegerInstance(locale).format(it) }
+                            viewModel.startChecklist(profile) { quantity, name ->
+                                resources.getString(R.string.load_profile_checklist_entry, NumberFormat.getIntegerInstance(locale).format(quantity), name)
+                            }
                         },
                     )
                 }
@@ -267,8 +270,7 @@ fun LoadPlannerScreen(
                             SectionCard {
                                 CategoryHeading(category)
                                 items.forEach { item ->
-                                    val active = plan.itemStates.firstOrNull { it.profileId == selectedProfileId && it.itemId == item.id }
-                                        ?.active ?: item.inWeighing
+                                    val active = plan.isItemActive(item, selectedProfileId)
                                     LoadItemRow(
                                         item = item,
                                         active = active,

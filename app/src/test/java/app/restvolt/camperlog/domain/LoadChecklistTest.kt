@@ -41,8 +41,8 @@ class LoadChecklistTest {
         tankSettings = listOf(LoadTankSettings(vehicleId = 1, kind = LoadTankKind.FRESH_WATER, densityGramsPerLitre = 1000)),
     )
 
-    private fun checklist(plan: LoadPlan, profileId: Long = 1, tourId: Long? = null, format: (Int) -> String = Int::toString) =
-        profileChecklist(plan, profileId, vehicleId = 1, tourId = tourId, title = "Langreise", formatQuantity = format)
+    private fun checklist(plan: LoadPlan, profileId: Long = 1, tourId: Long? = null, format: (Int, String) -> String = { quantity, name -> "$quantity \u00d7 $name" }) =
+        profileChecklist(plan, profileId, vehicleId = 1, tourId = tourId, title = "Langreise", formatCounted = format)
 
     @Test
     fun profileState_winsOverTheWeighingState() {
@@ -84,18 +84,9 @@ class LoadChecklistTest {
     fun aQuantityAboveOne_isPrefixedWithTheFormattedCount_otherwiseOnlyTheNameStands() {
         val plan = plan(items = listOf(item(1, "Fahrrad", quantity = 2, inWeighing = true), item(2, "Grill", quantity = 1, inWeighing = true)))
 
-        val texts = checklist(plan) { "<$it>" }.items.map(ChecklistItem::text)
+        val texts = checklist(plan) { quantity, name -> "<$quantity> $name" }.items.map(ChecklistItem::text)
 
-        assertEquals(listOf("<2> × Fahrrad", "Grill"), texts)
-    }
-
-    @Test
-    fun theQuantity_isFormattedWithTheGivenFormatter() {
-        val plan = plan(items = listOf(item(1, "Flasche", quantity = 1_000, inWeighing = true)))
-
-        val text = checklist(plan) { "%,d".format(java.util.Locale.GERMANY, it) }.items.single().text
-
-        assertEquals("1.000 × Flasche", text)
+        assertEquals(listOf("<2> Fahrrad", "Grill"), texts)
     }
 
     @Test

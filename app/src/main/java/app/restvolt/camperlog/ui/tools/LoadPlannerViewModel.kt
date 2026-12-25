@@ -154,16 +154,16 @@ class LoadPlannerViewModel(
      * nichts; ein Speicherfehler wird als [LoadPlannerMessage.ChecklistStartFailed] gemeldet.
      *
      * @param profile das Profil, das als Checkliste gestartet wird
-     * @param formatQuantity formatiert eine Stückzahl größer als 1 in der Gerätesprache
+     * @param formatCounted Text eines Gegenstands mit einer Stückzahl größer als 1, aus Stückzahl und Name
      */
-    fun startChecklist(profile: LoadProfile, formatQuantity: (Int) -> String) {
+    fun startChecklist(profile: LoadProfile, formatCounted: (quantity: Int, name: String) -> String) {
         val plan = uiState.value.plan
         if (plan.activeItemsOf(profile.id).isEmpty()) return
         viewModelScope.launch {
             try {
                 val scope = tours.observeTours().first().checklistScopeOf(profile.vehicleId)
                 val checklistId = checklists.observeInScope(scope).first().findOpenChecklist(profile.name)?.id
-                    ?: checklists.save(profileChecklist(plan, profile.id, scope.vehicleId, scope.tourId, profile.name, formatQuantity))
+                    ?: checklists.save(profileChecklist(plan, profile.id, scope.vehicleId, scope.tourId, profile.name, formatCounted))
                 _startedChecklist.value = StartedProfileChecklist(checklistId, scope.vehicleId, scope.tourId)
             } catch (_: SQLException) {
                 _message.value = LoadPlannerMessage.ChecklistStartFailed

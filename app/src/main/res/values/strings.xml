@@ -1691,6 +1691,7 @@
     <string name="load_side_view_marker_description">%1$s, %2$s</string>
     <string name="load_profile_compare">Compare with…</string>
     <string name="load_profile_start_checklist">Start as checklist</string>
+    <string name="load_profile_checklist_entry">%1$s \u00D7 %2$s</string>
     <string name="load_compare_picker_title">Compare with</string>
     <string name="load_compare_title">Comparison: %1$s vs. %2$s</string>
     <string name="load_compare_total">Total weight</string>

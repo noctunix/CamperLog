@@ -103,7 +103,7 @@ class LoadPlannerChecklistViewModelTest {
         return viewModel
     }
 
-    private val format: (Int) -> String = Int::toString
+    private val format: (Int, String) -> String = { quantity, name -> "$quantity \u00d7 $name" }
 
     @Test
     fun startChecklist_withARunningTour_savesItInThatTourAndAnnouncesIt() = runTest(dispatcher) {

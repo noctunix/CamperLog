@@ -20,7 +20,7 @@ fun LoadPlan.activeItemsOf(profileId: Long): List<LoadItem> =
  * @param vehicleId Fahrzeug der Checkliste
  * @param tourId Tour der Checkliste oder `null` ohne Tourbezug
  * @param title Titel der Checkliste, üblicherweise der Profilname
- * @param formatQuantity formatiert eine Stückzahl größer als 1 in der Gerätesprache
+ * @param formatCounted Text eines Gegenstands mit einer Stückzahl größer als 1, aus Stückzahl und Name
  * @return die noch nicht gespeicherte Checkliste; ohne aktive Gegenstände hat sie keine Punkte
  */
 fun profileChecklist(
@@ -29,13 +29,13 @@ fun profileChecklist(
     vehicleId: Long,
     tourId: Long?,
     title: String,
-    formatQuantity: (Int) -> String,
+    formatCounted: (quantity: Int, name: String) -> String,
 ): Checklist = Checklist(
     vehicleId = vehicleId,
     tourId = tourId,
     title = title,
     items = plan.activeItemsOf(profileId).map { item ->
-        ChecklistItem(text = if (item.quantity > 1) "${formatQuantity(item.quantity)} × ${item.name}" else item.name)
+        ChecklistItem(text = if (item.quantity > 1) formatCounted(item.quantity, item.name) else item.name)
     },
     createdAt = Instant.EPOCH,
     updatedAt = Instant.EPOCH,
