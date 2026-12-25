@@ -155,18 +155,17 @@ private fun ColumnScope.ShownBody(context: Context, state: ChecklistWidgetState.
     if (full) {
         LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
             itemsIndexed(checklist.items, itemId = { position, _ -> position.toLong() }) { position, item ->
-                ItemRow(context, checklist, position, item)
+                ItemRow(checklist, position, item)
             }
         }
     } else {
         val next = checklist.items.indexOfFirst { !it.checked }
-        if (next >= 0) ItemRow(context, checklist, next, checklist.items[next])
+        if (next >= 0) ItemRow(checklist, next, checklist.items[next])
     }
 }
 
 @Composable
-private fun ItemRow(context: Context, checklist: Checklist, position: Int, item: ChecklistItem) {
-    val description = context.getString(if (item.checked) R.string.widget_checklist_item_done_cd else R.string.widget_checklist_item_open_cd, item.text)
+private fun ItemRow(checklist: Checklist, position: Int, item: ChecklistItem) {
     val parameters = actionParametersOf(
         ChecklistIdKey to checklist.id,
         ItemPositionKey to position,
@@ -176,7 +175,7 @@ private fun ItemRow(context: Context, checklist: Checklist, position: Int, item:
     CheckBox(
         checked = item.checked,
         onCheckedChange = actionRunCallback<ToggleChecklistItemCallback>(parameters),
-        modifier = GlanceModifier.fillMaxWidth().height(48.dp).semantics { contentDescription = description },
+        modifier = GlanceModifier.fillMaxWidth().height(48.dp),
         text = item.text,
         style = TextStyle(
             color = if (item.checked) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface,

@@ -93,7 +93,12 @@ fun AttachmentViewerDialog(
                         .fillMaxSize(),
                 ) {
                     HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
-                        ZoomableImage(file = fileFor(photos[page]))
+                        val position = stringResource(R.string.attachment_thumbnail_description, page + 1, photos.size)
+                        val caption = photos[page].caption
+                        ZoomableImage(
+                            file = fileFor(photos[page]),
+                            description = if (caption.isBlank()) position else stringResource(R.string.edit_choice_option, position, caption),
+                        )
                     }
                     ViewerFooter(
                         attachment = currentAttachment,
@@ -139,7 +144,7 @@ private fun ViewerTopBar(index: Int, total: Int, onClose: () -> Unit, onShare: (
 }
 
 @Composable
-private fun ZoomableImage(file: File) {
+private fun ZoomableImage(file: File, description: String) {
     val bitmap by rememberThumbnail(file, maxDimension = 1600)
     var scale by remember(file) { mutableFloatStateOf(1f) }
     var offsetX by remember(file) { mutableFloatStateOf(0f) }
@@ -160,7 +165,7 @@ private fun ZoomableImage(file: File) {
         if (currentBitmap != null) {
             Image(
                 bitmap = currentBitmap,
-                contentDescription = null,
+                contentDescription = description,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -173,6 +178,7 @@ private fun ZoomableImage(file: File) {
 /** Der Betrachter ist immer schwarz hinterlegt; Themenfarben wären im hellen Thema dunkel darauf. */
 private val ViewerContentColor = Color.White
 private val ViewerMutedColor = Color(0xFFB3B3B3)
+private val ViewerDisabledColor = Color.White.copy(alpha = 0.38f)
 
 /** Standortübernahme und Bildunterschrift unter dem Bild; die Pfeile sind die Tastenalternative zum Wischen im Pager. */
 @Composable
@@ -193,20 +199,26 @@ private fun ViewerFooter(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val hasPrevious = pagerState.currentPage > 0
+            val hasNext = pagerState.currentPage < total - 1
             IconButton(
                 onClick = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } },
-                enabled = pagerState.currentPage > 0,
+                enabled = hasPrevious,
             ) {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.attachment_viewer_previous), tint = Color.White)
+                Icon(
+                    painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.attachment_viewer_previous),
+                    tint = if (hasPrevious) Color.White else ViewerDisabledColor,
+                )
             }
             IconButton(
                 onClick = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(total - 1)) } },
-                enabled = pagerState.currentPage < total - 1,
+                enabled = hasNext,
             ) {
                 Icon(
                     painterResource(R.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.attachment_viewer_next),
-                    tint = Color.White,
+                    tint = if (hasNext) Color.White else ViewerDisabledColor,
                     modifier = Modifier.graphicsLayer(rotationZ = 180f),
                 )
             }

@@ -139,8 +139,12 @@ fun TabTopBar(
 }
 
 /**
- * Macht das Element zu einer klickbaren Zeile mit mindestens 48 dp Höhe. [onClickLabel] nennt für
- * Screenreader die Handlung ("Auswählen", nicht den Inhalt), [role] die Art des Elements.
+ * Macht das Element zu einer klickbaren Zeile mit mindestens 48 dp Höhe.
+ *
+ * @param onClickLabel Handlung für Screenreader ("Auswählen"), nicht der Inhalt der Zeile.
+ * @param role Art des Elements, Standard [Role.Button].
+ * @param onClick Wird beim Tippen aufgerufen.
+ * @return Das Modifier-Ergebnis mit Mindesthöhe und Klickverhalten.
  */
 fun Modifier.clickableRow(onClickLabel: String, role: Role = Role.Button, onClick: () -> Unit): Modifier =
     heightIn(min = 48.dp).clickable(onClickLabel = onClickLabel, role = role, onClick = onClick)
@@ -149,9 +153,12 @@ fun Modifier.clickableRow(onClickLabel: String, role: Role = Role.Button, onClic
 fun Modifier.announceChanges(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
 /**
- * Abschnittsüberschrift mit Überschrift-Semantik für Screenreader; Standard ist [MaterialTheme.typography]
- * `titleMedium` in der Primärfarbe. [style] und [color] weichen davon ab, [color] `Unspecified` übernimmt
- * die Inhaltsfarbe der Umgebung.
+ * Abschnittsüberschrift mit Überschrift-Semantik für Screenreader.
+ *
+ * @param text Der Überschriftstext.
+ * @param modifier Modifier für den Text.
+ * @param style Textstil, Standard `titleMedium`.
+ * @param color Textfarbe, Standard die Primärfarbe; `Unspecified` übernimmt die Inhaltsfarbe der Umgebung.
  */
 @Composable
 fun SectionHeading(

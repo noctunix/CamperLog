@@ -3,6 +3,7 @@ package app.restvolt.camperlog.ui.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,6 +17,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +45,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -65,7 +71,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -750,17 +755,14 @@ private fun RatingRow(rating: Int?, onRatingChange: (Int?) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row {
+        Row(Modifier.selectableGroup()) {
             (1..5).forEach { value ->
                 val filled = rating != null && value <= rating
                 val description = stringResource(R.string.station_rating_content_description, value)
-                val resetHint = stringResource(R.string.selection_tap_to_clear)
-                IconButton(
+                SelectableIconButton(
+                    selected = rating == value,
+                    resetHint = stringResource(R.string.selection_tap_to_clear),
                     onClick = { onRatingChange(if (rating == value) null else value) },
-                    modifier = Modifier.semantics {
-                        selected = rating == value
-                        if (rating == value) stateDescription = resetHint
-                    },
                 ) {
                     Icon(
                         painterResource(if (filled) R.drawable.ic_rv_hookup_filled else R.drawable.ic_rv_hookup),
@@ -786,17 +788,14 @@ private fun LteQualityRow(selected: LteQuality?, label: String, onSelect: (LteQu
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row {
+        Row(Modifier.selectableGroup()) {
             LteQuality.entries.forEach { quality ->
                 val isSelected = quality == selected
                 val description = stringResource(R.string.station_summary_field, label, stringResource(quality.labelRes))
-                val resetHint = stringResource(R.string.selection_tap_to_clear)
-                IconButton(
+                SelectableIconButton(
+                    selected = isSelected,
+                    resetHint = stringResource(R.string.selection_tap_to_clear),
                     onClick = { onSelect(if (isSelected) null else quality) },
-                    modifier = Modifier.semantics {
-                        this.selected = isSelected
-                        if (isSelected) stateDescription = resetHint
-                    },
                 ) {
                     Icon(
                         painterResource(quality.iconRes),
@@ -807,6 +806,19 @@ private fun LteQualityRow(selected: LteQuality?, label: String, onSelect: (LteQu
             }
         }
     }
+}
+
+/** Symbol-Option einer Einfachauswahl: 48-dp-Fläche mit Radio-Rolle; die gewählte nennt [resetHint] als Zustand. */
+@Composable
+private fun SelectableIconButton(selected: Boolean, resetHint: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { if (selected) stateDescription = resetHint },
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 /** WLAN-Preisinfo mit optionaler Aufnahme in die Stationskosten. */
@@ -988,12 +1000,16 @@ private fun SiteKindField(selected: SiteKind?, onSelect: (SiteKind?) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val groupLabel = stringResource(R.string.field_site_kind)
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SiteKind.entries.forEach { kind ->
+                val kindLabel = stringResource(kind.labelRes)
+                val description = stringResource(R.string.edit_choice_option, groupLabel, kindLabel)
                 FilterChip(
                     selected = selected == kind,
                     onClick = { onSelect(if (selected == kind) null else kind) },
-                    label = { Text(stringResource(kind.labelRes)) },
+                    label = { Text(kindLabel) },
+                    modifier = Modifier.semantics { contentDescription = description },
                 )
             }
         }
@@ -1029,7 +1045,7 @@ private fun CoordinatesField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.field_coordinates)) },
-        isError = error != null,
+        isError = error != null || ((latitude == null || longitude == null) && mapLink == null && locationText.isNotBlank()),
         supportingText = feedback?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),

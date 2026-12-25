@@ -1,6 +1,8 @@
 package app.restvolt.camperlog.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -131,6 +134,10 @@ class LogbookFlowTest {
         compose.onAllNodes(hasText("vor ", substring = true)).assertCountEquals(2)
     }
 
+    private fun hasFactsClickLabel() = SemanticsMatcher("Klickbeschriftung der Eintragsdetails") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == "Details zu diesem Eintrag anzeigen"
+    }
+
     @Test
     fun history_tapOnEntryShowsReadOnlyFactsOfItsStation() {
         val today = LocalDate.now()
@@ -143,6 +150,8 @@ class LogbookFlowTest {
         start(logs = FakeLogRepository(listOf(linked)), stations = listOf(station))
 
         compose.onNodeWithText("Getankt").performScrollTo().performClick()
+        // Mit Station gibt es den Detail-Button; die Textspalte ist keine zweite Aktion für dasselbe.
+        compose.onAllNodes(hasFactsClickLabel()).assertCountEquals(0)
         compose.onNodeWithContentDescription("Details zu diesem Eintrag anzeigen").performClick()
 
         compose.onNode(hasText("Kosten: 50,00", substring = true)).assertExists()
@@ -156,6 +165,7 @@ class LogbookFlowTest {
         start(logs = FakeLogRepository(listOf(entry)))
 
         compose.onNodeWithText("Dieselheizung betrieben").performClick()
+        compose.onAllNodes(hasFactsClickLabel()).assertCountEquals(1)
         compose.onNode(hasText("Heute")).performClick()
 
         compose.onNodeWithText("Keine weiteren Angaben zu diesem Eintrag.").assertExists()

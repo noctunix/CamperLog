@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.restvolt.camperlog.R
@@ -165,8 +166,11 @@ private fun HistoryRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val factsLabel = stringResource(R.string.logbook_entry_facts_action)
         Column(
-            modifier = Modifier.weight(1f).clickable(onClickLabel = stringResource(R.string.logbook_entry_facts_action), onClick = onFacts)
+            modifier = Modifier
+                .weight(1f)
+                .then(if (station == null) Modifier.clickable(onClickLabel = factsLabel, role = Role.Button, onClick = onFacts) else Modifier)
                 .padding(vertical = 12.dp),
         ) {
             val dateText = logDateText(entry.date, today, locale)
@@ -184,7 +188,7 @@ private fun HistoryRow(
         }
         if (station != null) {
             IconButton(onClick = onFacts) {
-                Icon(painterResource(R.drawable.ic_description), contentDescription = stringResource(R.string.logbook_entry_facts_action))
+                Icon(painterResource(R.drawable.ic_description), contentDescription = factsLabel)
             }
         }
         IconButton(onClick = onPhotos) {

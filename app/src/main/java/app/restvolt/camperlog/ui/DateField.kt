@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,24 @@ import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.domain.formatDate
 import java.time.LocalDate
+
+/** Enter und Leertaste öffnen den Wähler eines schreibgeschützten Felds wie ein Tippen darauf. */
+internal fun Modifier.openOnConfirmKey(onOpen: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    val opens = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
+    if (opens && event.type == KeyEventType.KeyUp) onOpen()
+    opens
+}
+
+/** Interaktionsquelle eines schreibgeschützten Textfelds, die bei jedem Tippen auf das Feld [onOpen] aufruft. */
+@Composable
+internal fun rememberOpenOnTapSource(onOpen: () -> Unit): MutableInteractionSource {
+    val source = remember { MutableInteractionSource() }
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    LaunchedEffect(source) {
+        source.interactions.collect { if (it is PressInteraction.Release) currentOnOpen() }
+    }
+    return source
+}
 
 /**
  * Schreibgeschütztes Datumsfeld, das per Tippen, Tastatur oder Screenreader einen Kalender öffnet.
@@ -67,10 +86,7 @@ internal fun DateField(
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val pickLabel = stringResource(R.string.edit_pick_date, label)
-    val interactionSource = remember { MutableInteractionSource() }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { if (it is PressInteraction.Release) showPicker = true }
-    }
+    val interactionSource = rememberOpenOnTapSource { showPicker = true }
 
     OutlinedTextField(
         value = date?.let { formatDate(it, currentLocale()) }.orEmpty(),
@@ -78,12 +94,7 @@ internal fun DateField(
         readOnly = true,
         modifier = modifier
             .fillMaxWidth()
-            // Tastatur: Enter/Leertaste öffnen den Kalender wie ein Tippen.
-            .onPreviewKeyEvent { event ->
-                val opens = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
-                if (opens && event.type == KeyEventType.KeyUp) showPicker = true
-                opens
-            }
+            .openOnConfirmKey { showPicker = true }
             // Screenreader: Doppeltippen öffnet den Kalender statt nur den Fokus zu setzen.
             .semantics {
                 onClick(label = pickLabel) {

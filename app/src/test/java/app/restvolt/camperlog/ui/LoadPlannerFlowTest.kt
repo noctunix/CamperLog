@@ -2,6 +2,7 @@ package app.restvolt.camperlog.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -394,5 +395,23 @@ class LoadPlannerFlowTest {
         compose.onNodeWithText("Fahrzeug bearbeiten").performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(1L, editedVehicleId)
+    }
+
+    @Test
+    fun tankSlider_hasOneStepPerLitre() {
+        val vehicle = defaultVehicle(name = "Camper").copy(cassetteDl = 190)
+        val loadPlans = FakeLoadPlanRepository(profiles = listOf(LoadProfile(id = 1, vehicleId = 1, name = "Standard")))
+        val viewModel = LoadPlannerViewModel(FakeVehicleRepository(listOf(vehicle)), loadPlans, FakeChecklistRepository(), FakeTourRepository(), requestedVehicleId = null)
+        compose.setContent {
+            CamperLogTheme {
+                LoadPlannerScreen(viewModel = viewModel, onBack = {}, onEditVehicle = {}, onOpenChecklist = { _, _, _ -> })
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Tanks"))
+
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .assert(SemanticsMatcher("18 Zwischenschritte bei 19 Litern") { it.config[SemanticsProperties.ProgressBarRangeInfo].steps == 18 })
     }
 }

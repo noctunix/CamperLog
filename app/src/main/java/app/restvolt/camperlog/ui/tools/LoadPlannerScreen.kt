@@ -892,7 +892,7 @@ private fun TankRow(
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.load_tank_settings_action, label))
             }
         }
-        val sliderState = rememberSliderState(trackRange = 0f..capacityL.toFloat())
+        val sliderState = rememberSliderState(steps = capacityL - 1, trackRange = 0f..capacityL.toFloat())
         sliderState.value = (shownLevelDl / 10f).coerceIn(0f, capacityL.toFloat())
         Slider(
             state = sliderState,

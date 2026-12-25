@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.domain.ExpiringVignette
@@ -41,9 +43,14 @@ fun VignetteWarningsCard(warnings: List<ExpiringVignette>, locale: Locale, onOpe
 private fun VignetteWarningRow(warning: ExpiringVignette, locale: Locale, onClick: () -> Unit) {
     val openLabel = stringResource(R.string.tours_open_details)
     val date = formatDate(warning.validUntil, locale)
-    val text = warning.countryCode?.let { code ->
-        stringResource(R.string.vignette_warning_country, "${countryFlagEmoji(code)} ${countryDisplayName(code, locale)}", date)
-    } ?: stringResource(R.string.vignette_warning, date)
+    val code = warning.countryCode
+    val countryName = code?.let { countryDisplayName(it, locale) }
+    val text = if (code != null) {
+        stringResource(R.string.vignette_warning_country, "${countryFlagEmoji(code)} $countryName", date)
+    } else {
+        stringResource(R.string.vignette_warning, date)
+    }
+    val spokenText = if (countryName != null) stringResource(R.string.vignette_warning_country, countryName, date) else text
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -52,6 +59,11 @@ private fun VignetteWarningRow(warning: ExpiringVignette, locale: Locale, onClic
     ) {
         Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+        Text(
+            text,
+            modifier = Modifier.semantics { contentDescription = spokenText },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
     }
 }

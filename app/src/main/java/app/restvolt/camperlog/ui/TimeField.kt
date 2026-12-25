@@ -25,7 +25,7 @@ import app.restvolt.camperlog.R
 import java.time.LocalTime
 
 /**
- * Schreibgeschütztes Uhrzeitfeld, das per Tippen oder Screenreader eine Zeitauswahl öffnet.
+ * Schreibgeschütztes Uhrzeitfeld, das per Tippen, Tastatur oder Screenreader eine Zeitauswahl öffnet.
  * Wenn [time] gesetzt ist, ersetzt eine Löschen-Aktion das Uhrzeitsymbol.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,12 +33,14 @@ import java.time.LocalTime
 internal fun TimeField(label: String, time: LocalTime?, modifier: Modifier = Modifier, onTimeSelected: (LocalTime?) -> Unit) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val pickLabel = stringResource(R.string.edit_pick_date, label)
+    val interactionSource = rememberOpenOnTapSource { showPicker = true }
     OutlinedTextField(
         value = time?.let { "%02d:%02d".format(it.hour, it.minute) }.orEmpty(),
         onValueChange = {},
         readOnly = true,
         modifier = modifier
             .fillMaxWidth()
+            .openOnConfirmKey { showPicker = true }
             .semantics {
                 onClick(label = pickLabel) {
                     showPicker = true
@@ -58,6 +60,7 @@ internal fun TimeField(label: String, time: LocalTime?, modifier: Modifier = Mod
             }
         },
         singleLine = true,
+        interactionSource = interactionSource,
         shape = MaterialTheme.shapes.medium,
     )
     if (showPicker) {

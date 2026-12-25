@@ -3,6 +3,7 @@ package app.restvolt.camperlog.ui
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -785,6 +786,7 @@ class StationFlowTest {
         expandDetails()
         compose.onNodeWithContentDescription("4 von 5 Campern").performScrollTo().performClick()
         compose.onNodeWithContentDescription("4 von 5 Campern").assertIsSelected()
+        compose.onNodeWithContentDescription("4 von 5 Campern").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         clickSave()
 
         assertEquals(4, stationRepository.stations.single().rating)

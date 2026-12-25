@@ -1776,8 +1776,6 @@
     <string name="widget_checklist_start">Starten</string>
     <string name="widget_checklist_not_saved">Nicht gespeichert</string>
     <string name="widget_checklist_not_started">Nicht gestartet</string>
-    <string name="widget_checklist_item_done_cd">%1$s, erledigt</string>
-    <string name="widget_checklist_item_open_cd">%1$s, offen</string>
     <string name="widget_track_label">Track-Aufnahme</string>
     <string name="widget_track_description">Zeigt die Trackaufzeichnung der laufenden Tour und startet, pausiert oder beendet sie.</string>
     <string name="widget_track_no_tour">Keine laufende Tour</string>

@@ -15,12 +15,15 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import app.restvolt.camperlog.domain.countryFlagEmoji
 import app.restvolt.camperlog.ui.settings.RadioGroup
 import app.restvolt.camperlog.ui.theme.CamperLogTheme
 import org.junit.Rule
@@ -28,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 /** Semantik der gemeinsamen Bausteine aus `Components.kt`. */
 @RunWith(RobolectricTestRunner::class)
@@ -90,5 +94,21 @@ class ComponentsSemanticsTest {
 
         compose.onNode(hasText("Hell")).assertHeightIsAtLeast(48.dp)
         compose.onNode(hasText("Dunkel")).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun tappingTheTimeFieldItselfOpensThePicker() {
+        compose.setContent { CamperLogTheme { TimeField("Ankunft", null) {} } }
+
+        compose.onNode(hasSetTextAction()).performClick()
+
+        compose.onNodeWithText("OK").assertExists()
+    }
+
+    @Test
+    fun countryChipSpeaksTheNameWithoutTheFlagEmoji() {
+        compose.setContent { CamperLogTheme { CountryChip("DE", Locale.GERMANY) } }
+
+        compose.onNode(hasText("${countryFlagEmoji("DE")} Deutschland") and hasContentDescription("Deutschland")).assertExists()
     }
 }

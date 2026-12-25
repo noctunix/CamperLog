@@ -1787,8 +1787,6 @@
     <string name="widget_checklist_start">Start</string>
     <string name="widget_checklist_not_saved">Not saved</string>
     <string name="widget_checklist_not_started">Not started</string>
-    <string name="widget_checklist_item_done_cd">%1$s, done</string>
-    <string name="widget_checklist_item_open_cd">%1$s, not done</string>
     <string name="widget_track_label">Track recording</string>
     <string name="widget_track_description">Shows the track recording of the running tour and starts, pauses or stops it.</string>
     <string name="widget_track_no_tour">No running tour</string>

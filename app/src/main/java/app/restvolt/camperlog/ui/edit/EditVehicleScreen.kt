@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -647,12 +648,16 @@ private fun EnergyTypesField(selected: Set<EnergyType>, onToggle: (EnergyType) -
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val groupLabel = stringResource(R.string.field_required_energy_types)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EnergyType.entries.forEach { type ->
+                val typeLabel = stringResource(type.labelRes)
+                val description = stringResource(R.string.edit_choice_option, groupLabel, typeLabel)
                 FilterChip(
                     selected = type in selected,
                     onClick = { onToggle(type) },
-                    label = { Text(stringResource(type.labelRes)) },
+                    label = { Text(typeLabel) },
+                    modifier = Modifier.semantics { contentDescription = description },
                 )
             }
         }
@@ -682,12 +687,16 @@ private fun TransmissionField(selected: TransmissionType?, onSelect: (Transmissi
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val groupLabel = stringResource(R.string.field_transmission)
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TransmissionType.entries.forEach { type ->
+                val typeLabel = stringResource(type.labelRes)
+                val description = stringResource(R.string.edit_choice_option, groupLabel, typeLabel)
                 FilterChip(
                     selected = type == selected,
                     onClick = { onSelect(if (type == selected) null else type) },
-                    label = { Text(stringResource(type.labelRes)) },
+                    label = { Text(typeLabel) },
+                    modifier = Modifier.semantics { contentDescription = description },
                 )
             }
         }

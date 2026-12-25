@@ -1,7 +1,11 @@
 package app.restvolt.camperlog.ui
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -72,6 +76,17 @@ class HomeLocationSettingsFlowTest {
         assertEquals(52.52, saved.latitude)
         assertEquals(13.405, saved.longitude)
         assertEquals(CoordinateSource.ENTERED, saved.coordinateSource)
+    }
+
+    @Test
+    fun unrecognizedCoordinates_markTheFieldAsError() {
+        openSettings()
+        compose.onNodeWithText("Adresse hinzufügen").performClick()
+
+        compose.onNodeWithText("Koordinaten oder Kartenlink").performTextInput("irgendwo")
+
+        compose.onNodeWithText("Keine Koordinaten erkannt.").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("Koordinaten oder Kartenlink")).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
     }
 
     @Test

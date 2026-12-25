@@ -498,6 +498,7 @@ private fun HomeCoordinatesField(latitude: Double?, longitude: Double?, locale: 
             }
         },
         label = { Text(stringResource(R.string.field_coordinates)) },
+        isError = (latitude == null || longitude == null) && locationText.isNotBlank(),
         supportingText = feedback?.let { { Text(it) } },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),

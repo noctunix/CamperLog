@@ -8,6 +8,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.restvolt.camperlog.domain.countryDisplayName
 import app.restvolt.camperlog.domain.countryFlagEmoji
@@ -31,7 +33,7 @@ internal fun CountryChip(code: String, locale: Locale) {
     ) {
         Text(
             "${countryFlagEmoji(code)} $name",
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).semantics { contentDescription = name },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
