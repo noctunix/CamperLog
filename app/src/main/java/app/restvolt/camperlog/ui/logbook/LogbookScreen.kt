@@ -35,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.restvolt.camperlog.R
@@ -145,6 +148,8 @@ private fun LogTile(
 ) {
     val locale = currentLocale()
     val historyLabel = stringResource(R.string.logbook_open_history)
+    val typeLabel = stringResource(tile.type.labelRes)
+    val todayDescription = stringResource(R.string.logbook_quick_record_today_cd, typeLabel)
     SectionCard {
         Row(
             modifier = Modifier
@@ -154,23 +159,28 @@ private fun LogTile(
         ) {
             Icon(painterResource(tile.type.iconRes), contentDescription = null)
             Column {
-                Text(stringResource(tile.type.labelRes), style = MaterialTheme.typography.titleMedium)
+                Text(typeLabel, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 val dateText = tile.lastDate?.let { logDateText(it, today, locale) } ?: stringResource(R.string.logbook_not_recorded)
                 Text(dateText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = onToday) { Text(stringResource(R.string.logbook_today)) }
-            OtherDateAction(today = today, onDateSelected = onOtherDate)
+            FilledTonalButton(onClick = onToday, modifier = Modifier.semantics { contentDescription = todayDescription }) {
+                Text(stringResource(R.string.logbook_today))
+            }
+            OtherDateAction(typeLabel = typeLabel, today = today, onDateSelected = onOtherDate)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OtherDateAction(today: LocalDate, onDateSelected: (LocalDate) -> Unit) {
+private fun OtherDateAction(typeLabel: String, today: LocalDate, onDateSelected: (LocalDate) -> Unit) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { showPicker = true }) { Text(stringResource(R.string.logbook_other_date)) }
+    val description = stringResource(R.string.logbook_other_date_cd, typeLabel)
+    TextButton(onClick = { showPicker = true }, modifier = Modifier.semantics { contentDescription = description }) {
+        Text(stringResource(R.string.logbook_other_date))
+    }
 
     if (showPicker) {
         val pickerState = rememberDatePickerState(

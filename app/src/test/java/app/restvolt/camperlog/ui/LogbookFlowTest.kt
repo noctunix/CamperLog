@@ -1,6 +1,9 @@
 package app.restvolt.camperlog.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -77,6 +80,16 @@ class LogbookFlowTest {
 
         compose.onAllNodesWithText("Noch nicht erfasst").assertCountEquals(8)
         compose.onAllNodesWithText("Heute").assertCountEquals(8)
+    }
+
+    @Test
+    fun tileActions_nameTheirTypeAndTheTitleIsAHeading() {
+        start()
+
+        compose.onNodeWithContentDescription("Kassette geleert für heute erfassen").assertHasClickAction()
+        compose.onNodeWithContentDescription("Anderes Datum für Kassette geleert").assertHasClickAction()
+        compose.onNodeWithContentDescription("Anderes Datum für Grauwasser abgelassen").assertHasClickAction()
+        compose.onNode(hasText("Kassette geleert") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertExists()
     }
 
     @Test

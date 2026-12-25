@@ -673,6 +673,7 @@
     </plurals>
     <string name="logbook_not_recorded">Not recorded yet</string>
     <string name="logbook_other_date">Other date…</string>
+    <string name="logbook_other_date_cd">Other date for %1$s</string>
     <string name="logbook_open_history">History</string>
     <string name="logbook_recorded_today">%1$s recorded for today</string>
     <string name="logbook_recorded_on">%1$s recorded for %2$s</string>
