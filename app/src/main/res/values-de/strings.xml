@@ -1683,6 +1683,9 @@
     <string name="load_side_view_place_chip">Platzieren: %1$s</string>
     <string name="load_side_view_placing_hint">Tippe auf das Fahrzeug, um %1$s zu platzieren.</string>
     <string name="load_side_view_marker_description">%1$s, %2$s</string>
+    <string name="load_side_view_move_forward">%1$s nach vorn verschieben</string>
+    <string name="load_side_view_move_backward">%1$s nach hinten verschieben</string>
+    <string name="load_side_view_place_enter_position">Position eingeben</string>
     <string name="load_profile_compare">Vergleichen mit…</string>
     <string name="load_profile_start_checklist">Als Checkliste starten</string>
     <string name="load_profile_checklist_entry">%1$s \u00D7 %2$s</string>

@@ -227,6 +227,8 @@ fun LoadPlannerScreen(
                             locale = locale,
                             onItemPositionChange = { item, positionCm -> viewModel.setItemPosition(item.id, positionCm) },
                             onTankPositionChange = { settings, positionCm -> viewModel.setTankPosition(settings.kind, positionCm) },
+                            onEditItem = { editingItem = it },
+                            onEditTank = { tankSettingsKind = it },
                         )
                     }
                 }

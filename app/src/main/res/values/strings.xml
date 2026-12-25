@@ -1694,6 +1694,9 @@
     <string name="load_side_view_place_chip">Place: %1$s</string>
     <string name="load_side_view_placing_hint">Tap the vehicle to place %1$s.</string>
     <string name="load_side_view_marker_description">%1$s, %2$s</string>
+    <string name="load_side_view_move_forward">Move %1$s towards the front</string>
+    <string name="load_side_view_move_backward">Move %1$s towards the rear</string>
+    <string name="load_side_view_place_enter_position">Enter position</string>
     <string name="load_profile_compare">Compare with…</string>
     <string name="load_profile_start_checklist">Start as checklist</string>
     <string name="load_profile_checklist_entry">%1$s \u00D7 %2$s</string>

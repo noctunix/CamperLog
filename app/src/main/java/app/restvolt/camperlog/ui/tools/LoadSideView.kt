@@ -38,8 +38,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -51,12 +54,15 @@ import app.restvolt.camperlog.domain.LoadItem
 import app.restvolt.camperlog.domain.LoadPlan
 import app.restvolt.camperlog.domain.LoadTankKind
 import app.restvolt.camperlog.domain.LoadTankSettings
+import app.restvolt.camperlog.domain.MAX_LOAD_POSITION_CM
+import app.restvolt.camperlog.domain.MIN_LOAD_POSITION_CM
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.capacityDlOf
 import app.restvolt.camperlog.domain.formatCm
 import app.restvolt.camperlog.domain.formatKg
 import app.restvolt.camperlog.domain.forecastLoad
 import app.restvolt.camperlog.domain.tankSettingsOrDefault
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.labelRes
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -67,6 +73,9 @@ private val MARKER_TOUCH_SIZE = 48.dp
 private val WHEEL_RADIUS = 14.dp
 private val AXLE_TEXT_WIDTH = 84.dp
 private const val LANE_OVERLAP_THRESHOLD_CM = 60
+
+/** Schrittweite der Verschiebe-Aktionen für Screenreader und Schalterbedienung. */
+private const val ACCESSIBILITY_MOVE_STEP_CM = 10
 private const val CAB_SHARE_OF_EXTENT = 0.22
 
 /**
@@ -81,6 +90,8 @@ private const val CAB_SHARE_OF_EXTENT = 0.22
  * @param locale bestimmt das Zahlenformat der angezeigten Werte
  * @param onItemPositionChange wird beim Ablegen eines gezogenen oder platzierten Gegenstands einmal aufgerufen
  * @param onTankPositionChange wird beim Ablegen eines gezogenen Tanks einmal aufgerufen
+ * @param onEditItem öffnet die Bearbeitung eines Gegenstands, per Bedienhilfe vom Marker oder vom Platzieren-Chip aus
+ * @param onEditTank öffnet die Einstellungen eines Tanks, per Bedienhilfe vom Marker aus
  */
 @Composable
 fun LoadSideView(
@@ -91,6 +102,8 @@ fun LoadSideView(
     locale: Locale,
     onItemPositionChange: (LoadItem, Int) -> Unit,
     onTankPositionChange: (LoadTankSettings, Int) -> Unit,
+    onEditItem: (LoadItem) -> Unit,
+    onEditTank: (LoadTankKind) -> Unit,
 ) {
     val wheelbase = vehicle.wheelbaseCm ?: return
     val extent = remember(wheelbase, vehicle.lengthCm, vehicle.frontOverhangCm) {
@@ -238,6 +251,11 @@ fun LoadSideView(
                     laneIndex = lanes[key] ?: 0,
                     label = item.name.take(1).ifBlank { "?" },
                     description = stringResource(R.string.load_side_view_marker_description, item.name, formatCm(currentCm, locale)),
+                    positionCm = currentCm,
+                    locale = locale,
+                    editLabel = stringResource(R.string.load_item_dialog_title_edit),
+                    onEdit = { onEditItem(item) },
+                    onMoveTo = { onItemPositionChange(item, it) },
                     backgroundColor = itemColor,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     isDragging = draggingPositions.containsKey(key),
@@ -264,6 +282,11 @@ fun LoadSideView(
                         stringResource(settings.kind.labelRes),
                         formatCm(currentCm, locale),
                     ),
+                    positionCm = currentCm,
+                    locale = locale,
+                    editLabel = stringResource(R.string.load_tank_settings_action, stringResource(settings.kind.labelRes)),
+                    onEdit = { onEditTank(settings.kind) },
+                    onMoveTo = { onTankPositionChange(settings, it) },
                     backgroundColor = tankColor,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     isDragging = draggingPositions.containsKey(key),
@@ -292,15 +315,20 @@ fun LoadSideView(
             selectedChipItem?.let {
                 Text(
                     stringResource(R.string.load_side_view_placing_hint, it.name),
+                    modifier = Modifier.announceChanges(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            val enterPositionLabel = stringResource(R.string.load_side_view_place_enter_position)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(unpositionedItems, key = LoadItem::id) { item ->
                     FilterChip(
                         selected = selectedChipItem?.id == item.id,
                         onClick = { selectedChipItem = if (selectedChipItem?.id == item.id) null else item },
+                        modifier = Modifier.semantics {
+                            customActions = listOf(CustomAccessibilityAction(enterPositionLabel) { onEditItem(item); true })
+                        },
                         label = { Text(stringResource(R.string.load_side_view_place_chip, item.name)) },
                     )
                 }
@@ -337,7 +365,9 @@ private fun AxleLoadText(
 /**
  * Eine ziehbare Markierung in der Seitenansicht. [onDrag] erhält die gesamte Verschiebung in px seit
  * Beginn des Ziehens (erst der Aufrufer rastert, sonst gingen kleine Einzelschritte verloren),
- * [onDragEnd] wird genau einmal beim Loslassen aufgerufen.
+ * [onDragEnd] wird genau einmal beim Loslassen aufgerufen. Für Bedienhilfen öffnet [onEdit] die
+ * Bearbeitung ([editLabel] beschreibt die Aktion), und zwei Aktionen verschieben die Markierung um
+ * [ACCESSIBILITY_MOVE_STEP_CM] nach vorn oder hinten, indem sie [onMoveTo] mit der neuen Position aufrufen.
  */
 @Composable
 private fun SideViewDragMarker(
@@ -345,6 +375,11 @@ private fun SideViewDragMarker(
     laneIndex: Int,
     label: String,
     description: String,
+    positionCm: Int,
+    locale: Locale,
+    editLabel: String,
+    onEdit: () -> Unit,
+    onMoveTo: (Int) -> Unit,
     backgroundColor: Color,
     contentColor: Color,
     isDragging: Boolean,
@@ -352,6 +387,9 @@ private fun SideViewDragMarker(
     onDragEnd: () -> Unit,
 ) {
     val density = LocalDensity.current
+    val stepText = formatCm(ACCESSIBILITY_MOVE_STEP_CM, locale)
+    val moveForwardLabel = stringResource(R.string.load_side_view_move_forward, stepText)
+    val moveBackwardLabel = stringResource(R.string.load_side_view_move_backward, stepText)
     val laneOffset = (MARKER_VISUAL_SIZE + 4.dp) * laneIndex
     // pointerInput(Unit) startet nicht neu; ohne aktuelle Rückrufe arbeitete das nächste Ziehen mit
     // dem Gegenstand und der Position aus der ersten Komposition.
@@ -378,7 +416,31 @@ private fun SideViewDragMarker(
                     currentOnDrag(totalDeltaPx)
                 }
             }
-            .semantics { contentDescription = description },
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                onClick(label = editLabel) {
+                    onEdit()
+                    true
+                }
+                customActions = buildList {
+                    if (positionCm > MIN_LOAD_POSITION_CM) {
+                        add(
+                            CustomAccessibilityAction(moveForwardLabel) {
+                                onMoveTo((positionCm - ACCESSIBILITY_MOVE_STEP_CM).coerceAtLeast(MIN_LOAD_POSITION_CM))
+                                true
+                            },
+                        )
+                    }
+                    if (positionCm < MAX_LOAD_POSITION_CM) {
+                        add(
+                            CustomAccessibilityAction(moveBackwardLabel) {
+                                onMoveTo((positionCm + ACCESSIBILITY_MOVE_STEP_CM).coerceAtMost(MAX_LOAD_POSITION_CM))
+                                true
+                            },
+                        )
+                    }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -387,7 +449,7 @@ private fun SideViewDragMarker(
                 .background(if (isDragging) backgroundColor.copy(alpha = 0.7f) else backgroundColor, shape = CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = contentColor)
+            Text(label, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall, color = contentColor)
         }
     }
 }
