@@ -38,6 +38,7 @@ import app.restvolt.camperlog.share.copyToClipboard
 import app.restvolt.camperlog.share.locationShareText
 import app.restvolt.camperlog.share.shareLocation
 import app.restvolt.camperlog.ui.LocationCaptureSection
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.coordinatesContentDescription
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.locationFixSummary
@@ -82,7 +83,7 @@ fun WhereAmISheet(viewModel: WhereAmIViewModel, onDismiss: () -> Unit) {
                     val description = coordinatesContentDescription(current.fix.latitude, current.fix.longitude, current.fix.accuracyM, locale)
                     Text(
                         locationFixSummary(current.fix, locale),
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+                        modifier = Modifier.fillMaxWidth().announceChanges().semantics { contentDescription = description },
                         style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center,
                     )

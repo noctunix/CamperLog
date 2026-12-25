@@ -40,6 +40,7 @@ import app.restvolt.camperlog.domain.LevelAudioFeedback
 import app.restvolt.camperlog.domain.LevelAudioScheme
 import app.restvolt.camperlog.domain.LevelStatus
 import app.restvolt.camperlog.domain.Tilt
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.settings.RadioOptionGroup
 import app.restvolt.camperlog.ui.settings.SwitchSettingRow
@@ -111,7 +112,7 @@ fun LevelScreen(viewModel: LevelViewModel, onBack: () -> Unit) {
                     val numberFormat = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1; minimumFractionDigits = 1 }
                     Text(stringResource(R.string.level_pitch, numberFormat.format(tilt.pitchDegrees)), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(R.string.level_roll, numberFormat.format(tilt.rollDegrees)), style = MaterialTheme.typography.bodyLarge)
-                    Text(state.status.text(), style = MaterialTheme.typography.titleMedium)
+                    Text(state.status.text(), modifier = Modifier.announceChanges(), style = MaterialTheme.typography.titleMedium)
                     Button(onClick = viewModel::calibrate, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.level_calibrate))
                     }

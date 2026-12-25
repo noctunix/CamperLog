@@ -1,6 +1,10 @@
 package app.restvolt.camperlog.ui
 
 import android.content.Context
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
@@ -152,6 +156,7 @@ class TrackRecordingCardFlowTest {
         openTour(running = true, scrollTo = "Aufzeichnung pausieren")
 
         compose.onNodeWithText("Aufzeichnung läuft, Position alle 15 min.").assertExists()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test
@@ -241,6 +246,7 @@ class TrackRecordingCardFlowTest {
         openTour(running = true, scrollTo = "Aufzeichnung fortsetzen")
 
         compose.onNodeWithText("Durch einen Geräteneustart unterbrochen.").assertExists()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         compose.onNodeWithText("Aufzeichnung pausiert.").assertDoesNotExist()
     }
 

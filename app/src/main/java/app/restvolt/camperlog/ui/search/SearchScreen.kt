@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +44,7 @@ import app.restvolt.camperlog.domain.LogType
 import app.restvolt.camperlog.domain.SearchSnippet
 import app.restvolt.camperlog.domain.formatDate
 import app.restvolt.camperlog.ui.EmptyHint
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.labelRes
 import java.util.Locale
@@ -79,11 +81,20 @@ fun SearchScreen(
     ) { padding ->
         when {
             state.isQueryTooShort -> EmptyHint(stringResource(R.string.search_hint_min_length), modifier = Modifier.padding(padding))
-            state.groups.isEmpty() -> EmptyHint(stringResource(R.string.search_no_results), modifier = Modifier.padding(padding))
+            state.groups.isEmpty() -> EmptyHint(stringResource(R.string.search_no_results), modifier = Modifier.padding(padding).announceChanges())
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(bottom = 16.dp),
             ) {
+                item(key = "summary") {
+                    val total = state.groups.sumOf { it.results.size }
+                    Text(
+                        pluralStringResource(R.plurals.search_result_count, total, total),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).announceChanges(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 state.groups.forEach { group ->
                     item(key = "header_${group.type}") {
                         Text(

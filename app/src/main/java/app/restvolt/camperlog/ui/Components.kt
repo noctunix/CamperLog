@@ -32,8 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -133,6 +135,9 @@ fun TabTopBar(
         scrollBehavior = scrollBehavior,
     )
 }
+
+/** Lässt Screenreader Änderungen am Inhalt dieses Elements höflich, also ohne Unterbrechung, ansagen. */
+fun Modifier.announceChanges(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

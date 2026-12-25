@@ -1,8 +1,12 @@
 package app.restvolt.camperlog.ui
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -85,6 +89,7 @@ class SearchFlowTest {
             compose.onAllNodesWithText("Gardasee").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Touren (1)").assertExists()
+        compose.onNodeWithText("1 Treffer").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
 
         compose.onNodeWithText("Gardasee").performClick()
 
@@ -113,5 +118,6 @@ class SearchFlowTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Keine Treffer").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithText("Keine Treffer").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 }

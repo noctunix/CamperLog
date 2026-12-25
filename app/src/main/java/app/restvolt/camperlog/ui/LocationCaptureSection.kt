@@ -24,9 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,7 +94,7 @@ fun LocationCaptureSection(
         }
         LocationCaptureState.PermissionRationale -> {
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.location_rationale_body), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.location_rationale_body), Modifier.announceChanges(), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = controller::dismiss) { Text(stringResource(R.string.location_rationale_not_now)) }
                     TextButton(onClick = handlers.onContinueRationale) { Text(stringResource(R.string.location_rationale_continue)) }
@@ -106,7 +103,7 @@ fun LocationCaptureSection(
         }
         LocationCaptureState.PermissionPermanentlyDenied -> {
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.location_permanently_denied_body), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.location_permanently_denied_body), Modifier.announceChanges(), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { context.openAppDetailsSettings() }) { Text(stringResource(R.string.location_action_app_settings)) }
                     onEnterManually?.let { enterManually ->
@@ -118,13 +115,13 @@ fun LocationCaptureSection(
         }
         LocationCaptureState.ServicesOff -> {
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.location_services_off_body), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.location_services_off_body), Modifier.announceChanges(), style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { context.openLocationSourceSettings() }) { Text(stringResource(R.string.location_action_turn_on)) }
             }
         }
         LocationCaptureState.Searching -> {
             Row(
-                modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier.announceChanges(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -134,7 +131,7 @@ fun LocationCaptureSection(
         }
         is LocationCaptureState.NotFound -> {
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.location_not_found_body), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.location_not_found_body), Modifier.announceChanges(), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = controller::retry) { Text(stringResource(R.string.location_action_retry)) }
                     current.lastKnownOffer?.let { offer ->

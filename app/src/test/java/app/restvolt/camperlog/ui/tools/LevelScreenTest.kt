@@ -2,6 +2,10 @@ package app.restvolt.camperlog.ui.tools
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,6 +63,15 @@ class LevelScreenTest {
         compose.onNodeWithText("Eben").assertExists()
         compose.onNodeWithText("Neigung vorne/hinten: 0,0°").assertExists()
         compose.onNodeWithText("Neigung links/rechts: 0,0°").assertExists()
+    }
+
+    @Test
+    fun statusIsLiveRegionWhileDegreesAreNot() {
+        start(FakeLevelSensor(Tilt(5.0, 3.0)))
+
+        compose.onNodeWithText("Geneigt").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithText("Neigung vorne/hinten: 5,0°").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+        compose.onNodeWithText("Neigung links/rechts: 3,0°").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
     }
 
     @Test

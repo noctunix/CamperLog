@@ -44,6 +44,7 @@ import app.restvolt.camperlog.tracking.TrackRecordingSettings
 import app.restvolt.camperlog.tracking.trackIntervalLabel
 import app.restvolt.camperlog.ui.PauseDurationDialog
 import app.restvolt.camperlog.ui.TrackBatteryHintDialog
+import app.restvolt.camperlog.ui.announceChanges
 import app.restvolt.camperlog.ui.currentLocale
 import app.restvolt.camperlog.ui.rememberTrackStarter
 import app.restvolt.camperlog.ui.settings.SwitchSettingRow
@@ -83,6 +84,7 @@ internal fun TrackRecordingStatusRow(tourId: Long, settings: TrackRecordingSetti
                         else -> R.string.tours_track_recording
                     },
                 ),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -204,11 +206,13 @@ internal fun TrackRecordingSection(
             // Dieselbe Information steht knapper auch in der Kopfkarte, siehe TrackRecordingStatusRow.
             isRunning -> Text(
                 stringResource(R.string.tour_track_recording, trackIntervalLabel(resources, preferences.interval)),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
             isPaused -> Text(
                 stringResource(if (pausedByReboot) R.string.tour_track_paused_by_reboot else R.string.tour_track_paused),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -229,6 +233,7 @@ internal fun TrackRecordingSection(
         if (showResumedAfterBootHint) {
             Text(
                 stringResource(R.string.tour_track_resumed_after_boot),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -236,6 +241,7 @@ internal fun TrackRecordingSection(
         if (showResumedAfterTimedPauseHint) {
             Text(
                 stringResource(R.string.tour_track_resumed_after_timed_pause),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -243,6 +249,7 @@ internal fun TrackRecordingSection(
         if (starter.permissionDenied) {
             Text(
                 stringResource(R.string.settings_track_denied_hint),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -253,6 +260,7 @@ internal fun TrackRecordingSection(
         if (showStartFailedHint) {
             Text(
                 stringResource(R.string.tour_track_start_failed),
+                modifier = Modifier.announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
