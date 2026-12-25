@@ -106,7 +106,7 @@ class LoadPlannerCheckWeighingViewModelTest {
         assertEquals(2250, stored.measuredTotalKg)
         assertEquals("Waage Süd", stored.note)
         assertEquals(2220.0, stored.forecastTotalKg!!, 0.001)
-        assertEquals(forecast.totalKg!!, stored.forecastTotalKg!!, 0.0)
+        assertEquals(forecast.totalKg!!, stored.forecastTotalKg, 0.0)
         assertEquals(forecast.frontAxleKg!!, stored.forecastFrontAxleKg!!, 0.0)
         assertEquals(forecast.rearAxleKg!!, stored.forecastRearAxleKg!!, 0.0)
     }

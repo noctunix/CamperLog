@@ -1608,7 +1608,7 @@ class RoomBackupImporterTest {
     fun merge_checkWeighings_addsNewUpdatesNewerKeepsOlderOrEqualAndLinksTheProfile() = runTest {
         val localVehicleId = db.vehicleDao().insert(vehicle(1).toEntity())
         val localProfileId = db.loadDao().insertProfile(LoadProfileEntity(uuid = loadProfileUuid(1), vehicleId = localVehicleId, name = "Reise"))
-        fun seed(n: Int, total: Int, updatedAt: String) = db.loadDao().insertCheckWeighing(
+        suspend fun seed(n: Int, total: Int, updatedAt: String) = db.loadDao().insertCheckWeighing(
             checkWeighing(n, total, updatedAt).copy(vehicleId = localVehicleId, profileId = null).toEntity(),
         )
         seed(1, total = 1000, updatedAt = "2026-01-01T00:00:00Z")
