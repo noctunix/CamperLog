@@ -19,7 +19,7 @@ CamperLog helps you record camper trips, stops, costs, vehicle details and maint
 - Keep details for multiple vehicles, maintenance, repairs, documents and a logbook.
 - Add photos, checklists and reminders.
 - Home screen widgets for the current tour, logbook quick entries, a checklist and track recording.
-- Level the camper and plan its load: total weight and axle loads from your weighing.
+- Level the camper and plan its load: total weight and axle loads from your weighing, item templates, hints for an overloaded axle and check weighings against the forecast.
 - Search your records, view totals and export tours or stops as CSV. Export a tour as a ZIP with HTML, Markdown, GPX, CSV and photos.
 - Back up and restore your data, including photos and documents.
 
