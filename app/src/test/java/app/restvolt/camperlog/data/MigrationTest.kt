@@ -1294,6 +1294,26 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migration38To39BackfillsAttachmentUpdatedAtFromCreatedAtAndKeepsRows() = runTest {
+        createVersion30(
+            "INSERT INTO attachments (uuid, owner_type, owner_id, file_name, mime_type, size_bytes, width, height, caption, created_at) VALUES " +
+                "('att-1', 'STATION', 7, 'att-1.jpg', 'image/jpeg', 1024, 800, 600, 'Zelt', 1000), " +
+                "('att-2', 'VEHICLE_DOCUMENT', 3, 'att-2.pdf', 'application/pdf', 2048, NULL, NULL, '', 2500)",
+        )
+
+        val db = CamperLogDatabase.open(context)
+        try {
+            val attachments = RoomAttachmentRepository(db.attachmentDao(), FakeAttachmentFileStore()).allAttachments()
+            assertEquals(listOf("att-1", "att-2"), attachments.map { it.uuid }.sorted())
+            assertEquals(listOf(1000L, 2500L), attachments.sortedBy { it.uuid }.map { it.createdAt.toEpochMilli() })
+            assertEquals(listOf(1000L, 2500L), attachments.sortedBy { it.uuid }.map { it.updatedAt.toEpochMilli() })
+            assertEquals("Zelt", attachments.single { it.uuid == "att-1" }.caption)
+        } finally {
+            db.close()
+        }
+    }
+
     /** Legt `camperlog.db` im Stand von Version 28 nach `schemas/…/28.json` an und füllt sie mit [inserts]. */
     private fun createVersion28(vararg inserts: String) = createDatabase(
         version = 28,

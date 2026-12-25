@@ -8,7 +8,10 @@ import app.restvolt.camperlog.domain.TourType
 import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.VehicleDocument
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -105,6 +108,65 @@ class BackupAttachmentsTest {
         assertEquals(11.0, attachment.attachment.longitude)
         assertEquals(LocalDateTime.of(2026, 5, 3, 14, 22, 1), attachment.attachment.takenAt)
         assertEquals(zipPath, attachment.zipPath)
+    }
+
+    /** Ersetzt in jedem Anhang des JSON-Textes das Feld [key] durch [value] (`null` entfernt es) und setzt die Formatversion. */
+    private fun withAttachmentField(text: String, key: String, value: String?, schemaVersion: Int = BACKUP_SCHEMA_VERSION): String {
+        val root = Json.parseToJsonElement(text).jsonObject
+        val attachments = root.getValue("attachments").jsonArray.map { element ->
+            JsonObject(element.jsonObject.filterKeys { it != key } + listOfNotNull(value?.let { key to JsonPrimitive(it) }))
+        }
+        return JsonObject(root + mapOf("attachments" to JsonArray(attachments), "schemaVersion" to JsonPrimitive(schemaVersion))).toString()
+    }
+
+    @Test
+    fun roundTrip_keepsUpdatedAtSeparateFromCreatedAt() {
+        val edited = attachment().copy(
+            createdAt = Instant.parse("2026-05-03T14:30:00Z"),
+            updatedAt = Instant.parse("2026-06-10T08:15:30Z"),
+        )
+
+        val decoded = success(encodeBackup(backup(listOf(edited)))).attachments.single().attachment
+
+        assertEquals(Instant.parse("2026-05-03T14:30:00Z"), decoded.createdAt)
+        assertEquals(Instant.parse("2026-06-10T08:15:30Z"), decoded.updatedAt)
+    }
+
+    @Test
+    fun backupWrittenAtCurrentVersion_declaresVersion32AndCarriesUpdatedAt() {
+        val root = Json.parseToJsonElement(encodeBackup(backup())).jsonObject
+
+        assertEquals(32, BACKUP_SCHEMA_VERSION)
+        assertEquals("32", root.getValue("schemaVersion").toString())
+        assertEquals(
+            JsonPrimitive(Instant.EPOCH.toString()),
+            root.getValue("attachments").jsonArray.single().jsonObject.getValue("updatedAt"),
+        )
+    }
+
+    @Test
+    fun attachmentWithoutUpdatedAt_fromVersion31_importsWithCreationTime() {
+        val created = Instant.parse("2026-05-03T14:30:00Z")
+        val text = withAttachmentField(encodeBackup(backup(listOf(attachment().copy(createdAt = created)))), "updatedAt", null, schemaVersion = 31)
+
+        val decoded = success(text).attachments.single().attachment
+
+        assertEquals(created, decoded.createdAt)
+        assertEquals(created, decoded.updatedAt)
+    }
+
+    @Test
+    fun attachmentWithUnparsableUpdatedAt_isRejected() {
+        val text = withAttachmentField(encodeBackup(backup()), "updatedAt", "gestern")
+
+        assertEquals(BackupReadResult.Failure(BackupError.INVALID_DATA, attachmentNumber = 1), failure(text))
+    }
+
+    @Test
+    fun attachmentWithUpdatedAtOutsideThePlausibleRange_isRejected() {
+        val text = withAttachmentField(encodeBackup(backup()), "updatedAt", "3000-01-01T00:00:00Z")
+
+        assertEquals(BackupReadResult.Failure(BackupError.INVALID_DATA, attachmentNumber = 1), failure(text))
     }
 
     @Test

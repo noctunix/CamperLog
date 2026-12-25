@@ -64,6 +64,54 @@ class RoomAttachmentRepositoryTest {
     }
 
     @Test
+    fun addSetsCreatedAtAndUpdatedAtToTheSameClockValue() = runTest {
+        repository.add(attachment().copy(createdAt = Instant.parse("2020-05-05T05:05:05Z"), updatedAt = Instant.parse("2020-06-06T06:06:06Z")))
+
+        val stored = repository.forOwner(AttachmentOwnerType.STATION, 1).single()
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), stored.createdAt)
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), stored.updatedAt)
+    }
+
+    @Test
+    fun updateCaptionAdvancesUpdatedAtAndKeepsCreatedAt() = runTest {
+        val id = repository.add(attachment())
+        now = Instant.parse("2026-01-02T12:30:00Z")
+
+        repository.updateCaption(id, "Sonnenuntergang")
+
+        val stored = repository.forOwner(AttachmentOwnerType.STATION, 1).single()
+        assertEquals("Sonnenuntergang", stored.caption)
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), stored.createdAt)
+        assertEquals(Instant.parse("2026-01-02T12:30:00Z"), stored.updatedAt)
+    }
+
+    @Test
+    fun setLocationAdvancesUpdatedAtAndKeepsCreatedAt() = runTest {
+        val id = repository.add(attachment())
+        now = Instant.parse("2026-01-03T08:00:00Z")
+
+        repository.setLocation(id, 47.5, 11.0)
+
+        val stored = repository.forOwner(AttachmentOwnerType.STATION, 1).single()
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), stored.createdAt)
+        assertEquals(Instant.parse("2026-01-03T08:00:00Z"), stored.updatedAt)
+    }
+
+    @Test
+    fun restoreKeepsCreatedAtAndUpdatedAtAsGiven() = runTest {
+        val original = attachment().copy(
+            id = 7,
+            uuid = "restored-uuid",
+            createdAt = Instant.parse("2025-03-01T09:00:00Z"),
+            updatedAt = Instant.parse("2025-04-02T10:00:00Z"),
+        )
+
+        repository.restore(original)
+
+        assertEquals(listOf(original), repository.forOwner(AttachmentOwnerType.STATION, 1))
+    }
+
+    @Test
     fun deleteRemovesOnlyTheRowNotTheFile() = runTest {
         val id = repository.add(attachment())
 
@@ -121,6 +169,26 @@ class RoomAttachmentRepositoryTest {
         assertEquals(47.5, stored.latitude)
         assertEquals(11.0, stored.longitude)
         assertEquals(listOf(Triple("a.jpg", 47.5, 11.0)), fileStore.locationsWritten)
+    }
+
+    @Test
+    fun setLocationStoresTheSizeOfTheRewrittenFile() = runTest {
+        val id = repository.add(attachment(fileName = "a.jpg"))
+        fileStore.sizeAfterLocationWrite = 4321
+
+        repository.setLocation(id, 47.5, 11.0)
+
+        assertEquals(4321L, repository.forOwner(AttachmentOwnerType.STATION, 1).single().sizeBytes)
+    }
+
+    @Test
+    fun setLocationKeepsTheStoredSizeWhenTheFileIsMissing() = runTest {
+        val id = repository.add(attachment(fileName = "a.jpg"))
+        fileStore.sizeAfterLocationWrite = null
+
+        repository.setLocation(id, 47.5, 11.0)
+
+        assertEquals(100L, repository.forOwner(AttachmentOwnerType.STATION, 1).single().sizeBytes)
     }
 
     @Test
