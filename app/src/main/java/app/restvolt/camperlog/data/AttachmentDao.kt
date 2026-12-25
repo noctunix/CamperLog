@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -44,13 +45,24 @@ interface AttachmentDao {
     @Query("DELETE FROM attachments")
     suspend fun deleteAll()
 
-    /** uuid und Dateiname aller gespeicherten Anhänge, für den Abgleich beim Import und den Aufräumlauf. */
-    @Query("SELECT uuid, id FROM attachments")
+    /** Übernimmt die änderbaren Felder einer neueren Fassung aus einer Sicherung in den Anhang [id]. */
+    @Query(
+        "UPDATE attachments SET caption = :caption, latitude = :latitude, longitude = :longitude, " +
+            "size_bytes = :sizeBytes, updated_at = :updatedAtMillis WHERE id = :id",
+    )
+    suspend fun updateFromBackup(id: Long, caption: String, latitude: Double?, longitude: Double?, sizeBytes: Long, updatedAtMillis: Long)
+
+    /** id und Änderungszeit aller gespeicherten Anhänge nach UUID, für den Abgleich beim Import. */
+    @Query("SELECT uuid, id, updated_at FROM attachments")
     suspend fun getVersions(): List<AttachmentVersionRow>
 
     @Query("SELECT file_name FROM attachments")
     suspend fun getAllFileNames(): List<String>
 }
 
-/** Stand eines gespeicherten Anhangs für den Import-Abgleich; Anhänge sind unveränderlich, daher reicht die id. */
-data class AttachmentVersionRow(val uuid: String, val id: Long)
+/** Stand eines gespeicherten Anhangs für den Import-Abgleich. */
+data class AttachmentVersionRow(
+    val uuid: String,
+    val id: Long,
+    @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
+)

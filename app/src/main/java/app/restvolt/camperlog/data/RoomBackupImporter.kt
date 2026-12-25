@@ -534,22 +534,44 @@ class RoomBackupImporter(
             }
         }
 
-        // --- Anhänge: unveränderlich wie Bordbuch-Einträge, daher nur anlegen, wenn die uuid noch unbekannt ist ---
+        // --- Anhänge: über ihre UUID abgeglichen; Beschriftung und Koordinaten sind änderbar, die neuere Fassung gewinnt ---
         val importedAttachments = backup.attachments.mapNotNull { backupAttachment ->
             val ownerId = backupAttachment.attachment.ownerId(
                 backupAttachment.ownerUuid, stationLocalIdByUuid, repairLocalIdByUuid, logEntryLocalIdByUuid, documentLocalIdByUuid,
             ) ?: return@mapNotNull null
-            backupAttachment.attachment.copy(ownerId = ownerId, createdAt = minOf(backupAttachment.attachment.createdAt, now))
+            backupAttachment.attachment.copy(ownerId = ownerId).notAfter(now)
         }
         var addedAttachments = 0
+        var updatedAttachments = 0
+        val importedAttachmentFileNames = LinkedHashSet<String>()
         if (mode == ImportMode.REPLACE) {
-            importedAttachments.forEach { attachmentDao.insert(it.copy(id = 0).toEntity()); addedAttachments++ }
+            importedAttachments.forEach {
+                attachmentDao.insert(it.copy(id = 0).toEntity())
+                importedAttachmentFileNames += it.fileName
+                addedAttachments++
+            }
         } else {
-            val storedAttachmentUuids = attachmentDao.getVersions().mapTo(HashSet()) { it.uuid }
+            val storedAttachments = attachmentDao.getVersions().associateBy(AttachmentVersionRow::uuid)
             for (attachment in importedAttachments) {
-                if (storedAttachmentUuids.add(attachment.uuid)) {
-                    attachmentDao.insert(attachment.copy(id = 0).toEntity())
-                    addedAttachments++
+                val existing = storedAttachments[attachment.uuid]
+                when {
+                    existing == null -> {
+                        attachmentDao.insert(attachment.copy(id = 0).toEntity())
+                        importedAttachmentFileNames += attachment.fileName
+                        addedAttachments++
+                    }
+                    attachment.updatedAt.toEpochMilli() > existing.updatedAtMillis -> {
+                        attachmentDao.updateFromBackup(
+                            existing.id,
+                            attachment.caption,
+                            attachment.latitude,
+                            attachment.longitude,
+                            attachment.sizeBytes,
+                            attachment.updatedAt.toEpochMilli(),
+                        )
+                        importedAttachmentFileNames += attachment.fileName
+                        updatedAttachments++
+                    }
                 }
             }
         }
@@ -594,6 +616,8 @@ class RoomBackupImporter(
             addedHomeLocations = addedHomeLocations,
             updatedHomeLocations = updatedHomeLocations,
             addedAttachments = addedAttachments,
+            updatedAttachments = updatedAttachments,
+            importedAttachmentFileNames = importedAttachmentFileNames,
             addedTrackPoints = addedTrackPoints,
             addedLoadItems = addedLoadItems,
             updatedLoadItems = updatedLoadItems,
@@ -676,6 +700,11 @@ private fun HomeLocation.notAfter(now: Instant): HomeLocation = copy(
 )
 
 private fun Checklist.notAfter(now: Instant): Checklist = copy(
+    createdAt = minOf(createdAt, now),
+    updatedAt = minOf(updatedAt, now),
+)
+
+private fun Attachment.notAfter(now: Instant): Attachment = copy(
     createdAt = minOf(createdAt, now),
     updatedAt = minOf(updatedAt, now),
 )

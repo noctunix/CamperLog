@@ -4,8 +4,9 @@ package app.restvolt.camperlog.backup
 enum class ImportMode {
     /**
      * Touren, Fahrzeuge und Reparaturen werden über ihre UUID abgeglichen: Neue werden angelegt,
-     * vorhandene nur ersetzt, wenn die Sicherung eine neuere Fassung enthält. Bordbuch-Einträge
-     * sind unveränderlich und werden nur angelegt, wenn ihre UUID noch unbekannt ist. Kurse werden
+     * vorhandene nur ersetzt, wenn die Sicherung eine neuere Fassung enthält; das gilt auch für
+     * Anhänge (Beschriftung, Koordinaten und Datei). Bordbuch-Einträge sind unveränderlich und
+     * werden nur angelegt, wenn ihre UUID noch unbekannt ist. Kurse werden
      * nach Kursdatum übernommen. Die Hauptwährung und das aktuelle Fahrzeug bleiben.
      */
     MERGE,
@@ -21,8 +22,9 @@ enum class ImportMode {
  * Ergebnis eines Imports; [unchangedTours] zählt Touren, deren gespeicherte Fassung neuer oder
  * gleich alt war. Bordbuch-Einträge sind unveränderlich, daher gibt es für sie keine Zählung
  * aktualisierter oder unveränderter Einträge. [addedStations] zählt auch die aus alten
- * Stellplatz-Feldern abgeleiteten Übernachtungs-Stationen. Anhänge sind wie Bordbuch-Einträge
- * unveränderlich (nur [addedAttachments], keine Aktualisierung).
+ * Stellplatz-Feldern abgeleiteten Übernachtungs-Stationen. [importedAttachmentFileNames] sind die
+ * Dateinamen der neu angelegten oder aktualisierten Anhänge; nur deren Dateien aus einer
+ * ZIP-Sicherung gehören an ihren endgültigen Platz.
  */
 data class ImportResult(
     val addedTours: Int,
@@ -47,6 +49,8 @@ data class ImportResult(
     val addedHomeLocations: Int = 0,
     val updatedHomeLocations: Int = 0,
     val addedAttachments: Int = 0,
+    val updatedAttachments: Int = 0,
+    val importedAttachmentFileNames: Set<String> = emptySet(),
     val addedTrackPoints: Int = 0,
     val addedLoadItems: Int = 0,
     val updatedLoadItems: Int = 0,

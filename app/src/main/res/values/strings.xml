@@ -415,6 +415,10 @@
         <item quantity="one">%1$d photo or document imported</item>
         <item quantity="other">%1$d photos and documents imported</item>
     </plurals>
+    <plurals name="import_done_attachments_updated">
+        <item quantity="one">%1$d photo or document updated</item>
+        <item quantity="other">%1$d photos and documents updated</item>
+    </plurals>
     <plurals name="import_missing_attachment_files">
         <item quantity="one">%1$d attachment file could not be saved (storage full?)</item>
         <item quantity="other">%1$d attachment files could not be saved (storage full?)</item>
