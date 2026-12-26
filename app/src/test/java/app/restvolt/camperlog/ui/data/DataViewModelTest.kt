@@ -2,11 +2,15 @@ package app.restvolt.camperlog.ui.data
 
 import app.restvolt.camperlog.R
 import app.restvolt.camperlog.backup.Backup
+import app.restvolt.camperlog.backup.BackupAttachment
 import app.restvolt.camperlog.backup.BackupError
 import app.restvolt.camperlog.backup.BackupReadResult
+import app.restvolt.camperlog.backup.BackupVehicle
+import app.restvolt.camperlog.backup.BackupVehicleDocument
 import app.restvolt.camperlog.backup.ImportMode
 import app.restvolt.camperlog.backup.decodeBackup
 import app.restvolt.camperlog.backup.encodeBackup
+import app.restvolt.camperlog.backup.writeBackupZip
 import app.restvolt.camperlog.data.BackupFolderWriter
 import app.restvolt.camperlog.domain.Attachment
 import app.restvolt.camperlog.domain.AttachmentOwnerType
@@ -18,6 +22,7 @@ import app.restvolt.camperlog.domain.Money
 import app.restvolt.camperlog.domain.Station
 import app.restvolt.camperlog.domain.StationType
 import app.restvolt.camperlog.domain.Tour
+import app.restvolt.camperlog.domain.Vehicle
 import app.restvolt.camperlog.domain.TourType
 import app.restvolt.camperlog.domain.VehicleDocument
 import app.restvolt.camperlog.share.CsvVocabulary
@@ -40,10 +45,12 @@ import app.restvolt.camperlog.ui.defaultVehicle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -227,6 +234,7 @@ class DataViewModelTest {
         importer: FakeBackupImporter = FakeBackupImporter(),
         tours: List<Tour> = emptyList(),
         vocabulary: CsvVocabulary = CsvVocabulary.GERMAN,
+        fileStore: FakeAttachmentFileStore = FakeAttachmentFileStore(),
     ) =
         DataViewModel(
             FakeTourRepository(tours),
@@ -239,7 +247,7 @@ class DataViewModelTest {
             FakeAttachmentRepository(),
             FakeHomeLocationRepository(),
             FakeLoadPlanRepository(),
-            FakeAttachmentFileStore(),
+            fileStore,
             importer,
             files,
             folderWriter,
@@ -596,11 +604,108 @@ class DataViewModelTest {
 
         assertEquals(1, (viewModel.message.value as DataMessage.Imported).result.addedTours)
         assertEquals(listOf(ImportMode.REPLACE), importer.calls.map { it.second })
+        assertEquals(listOf(emptySet<String>()), importer.availableFiles)
         assertNull(viewModel.pendingImport.value)
         viewModel.messageShown()
         assertNull(viewModel.message.value)
         viewModel.startImport(ImportMode.MERGE)
         assertEquals(1, importer.calls.size)
+    }
+
+    private val jpegMagic = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
+
+    /** Eine ZIP-Sicherung mit einem Fahrzeugdokument und je einem Foto mit den angegebenen Dateiname-Inhalt-Paaren. */
+    private fun zipBackupWithPhotos(photos: Map<String, ByteArray>): ByteArray {
+        val documentUuid = "6b6f5e2a-6c1d-4e8a-9f3b-2d7c1a4e5f60"
+        val attachments = photos.entries.mapIndexed { index, (fileName, content) ->
+            BackupAttachment(
+                Attachment(
+                    uuid = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c$index",
+                    ownerType = AttachmentOwnerType.VEHICLE_DOCUMENT,
+                    ownerId = 0,
+                    fileName = fileName,
+                    mimeType = "image/jpeg",
+                    sizeBytes = content.size.toLong(),
+                    width = 800,
+                    height = 600,
+                    createdAt = Instant.EPOCH,
+                ),
+                documentUuid,
+                "Documents/Standard/Fahrzeugschein $index.jpg",
+            )
+        }
+        val backup = Backup(
+            exportedAt = Instant.parse("2026-10-04T12:00:00Z"),
+            mainCurrency = nok,
+            rates = emptyList(),
+            tours = emptyList(),
+            vehicles = listOf(BackupVehicle(Vehicle(uuid = VEHICLE_UUID, name = "Standard", createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH), emptyList(), emptyList())),
+            documents = listOf(
+                BackupVehicleDocument(
+                    VehicleDocument(
+                        uuid = documentUuid,
+                        vehicleId = 0,
+                        kind = DocumentKind.REGISTRATION,
+                        title = "Fahrzeugschein",
+                        createdAt = Instant.EPOCH,
+                        updatedAt = Instant.EPOCH,
+                    ),
+                    VEHICLE_UUID,
+                ),
+            ),
+            attachments = attachments,
+        )
+        return ByteArrayOutputStream().also { output ->
+            writeBackupZip(output, encodeBackup(backup), attachments, includeFiles = true) { fileName -> photos[fileName]?.inputStream() }
+        }.toByteArray()
+    }
+
+    @Test
+    fun startImport_zipBackup_replacesOnlyTheFilesOfImportedAttachmentsAndLeavesOthersUntouched() = runBlocking {
+        val wonName = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1.jpg"
+        val keptName = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2.jpg"
+        val directory = java.nio.file.Files.createTempDirectory("camperlog-test-attachments").toFile()
+        val fileStore = FakeAttachmentFileStore(directory)
+        val localWon = jpegMagic + "lokal-alt".toByteArray()
+        val localKept = jpegMagic + "lokal-behalten".toByteArray()
+        fileStore.file(wonName).writeBytes(localWon)
+        fileStore.file(keptName).writeBytes(localKept)
+        val incomingWon = jpegMagic + "eingehend-gewinnt".toByteArray()
+        val incomingKept = jpegMagic + "eingehend-verliert".toByteArray()
+        files.binarySources["zip"] = zipBackupWithPhotos(mapOf(wonName to incomingWon, keptName to incomingKept))
+        val importer = FakeBackupImporter().apply { importedAttachmentFileNames = setOf(wonName) }
+        val viewModel = viewModel(importer, fileStore = fileStore)
+        viewModel.loadBackup("zip")
+
+        viewModel.startImport(ImportMode.MERGE)
+
+        // Die Dateien werden auf Dispatchers.IO verschoben; die Meldung folgt erst danach.
+        val message = withTimeout(5_000) { viewModel.message.first { it != null } }
+        assertEquals(0, (message as DataMessage.Imported).missingAttachmentFiles)
+        assertEquals(listOf(setOf(wonName, keptName)), importer.availableFiles)
+        assertEquals(incomingWon.toList(), fileStore.file(wonName).readBytes().toList())
+        assertEquals(localKept.toList(), fileStore.file(keptName).readBytes().toList())
+    }
+
+    @Test
+    fun startImport_zipBackup_failedImportLeavesLocalFilesAlone() = runBlocking {
+        val fileName = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1.jpg"
+        val directory = java.nio.file.Files.createTempDirectory("camperlog-test-attachments").toFile()
+        val fileStore = FakeAttachmentFileStore(directory)
+        val local = jpegMagic + "lokal".toByteArray()
+        fileStore.file(fileName).writeBytes(local)
+        files.binarySources["zip"] = zipBackupWithPhotos(mapOf(fileName to jpegMagic + "eingehend".toByteArray()))
+        val importer = FakeBackupImporter().apply {
+            importedAttachmentFileNames = setOf(fileName)
+            failure = IOException("disk")
+        }
+        val viewModel = viewModel(importer, fileStore = fileStore)
+        viewModel.loadBackup("zip")
+
+        viewModel.startImport(ImportMode.MERGE)
+
+        assertTrue(viewModel.pendingImport.value!!.failed)
+        assertEquals(local.toList(), fileStore.file(fileName).readBytes().toList())
     }
 
     @Test
@@ -703,6 +808,7 @@ private data class StationsCsvExport(
 /** Speichert Exporte im Speicher; [gate] hält Exporte an, [failure] lässt Schreibzugriffe scheitern. */
 private class FakeDataFiles : DataFiles {
     val sources = mutableMapOf<String, String>()
+    val binarySources = mutableMapOf<String, ByteArray>()
     val written = mutableMapOf<String, String>()
     val csvExports = mutableListOf<CsvExport>()
     val stationsCsvExports = mutableListOf<StationsCsvExport>()
@@ -775,7 +881,7 @@ private class FakeDataFiles : DataFiles {
         written[target] = extractBackupJson(capture.toByteArray())
     }
 
-    override fun open(source: String): InputStream? = sources[source]?.byteInputStream()
+    override fun open(source: String): InputStream? = binarySources[source]?.inputStream() ?: sources[source]?.byteInputStream()
 
     override fun newImportStagingDir(): File =
         java.nio.file.Files.createTempDirectory("camperlog-test-staging").toFile().also { stagingDirs += it }

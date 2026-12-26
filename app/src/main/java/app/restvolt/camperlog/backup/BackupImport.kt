@@ -4,8 +4,10 @@ package app.restvolt.camperlog.backup
 enum class ImportMode {
     /**
      * Touren, Fahrzeuge und Reparaturen werden über ihre UUID abgeglichen: Neue werden angelegt,
-     * vorhandene nur ersetzt, wenn die Sicherung eine neuere Fassung enthält. Bordbuch-Einträge
-     * sind unveränderlich und werden nur angelegt, wenn ihre UUID noch unbekannt ist. Kurse werden
+     * vorhandene nur ersetzt, wenn die Sicherung eine neuere Fassung enthält; das gilt auch für
+     * Anhänge, deren Koordinaten und Größe sich aber nur zusammen mit ihrer Datei ändern (ohne Datei
+     * in der Sicherung wird bei geänderten Koordinaten nichts übernommen). Bordbuch-Einträge sind unveränderlich und
+     * werden nur angelegt, wenn ihre UUID noch unbekannt ist. Kurse werden
      * nach Kursdatum übernommen. Die Hauptwährung und das aktuelle Fahrzeug bleiben.
      */
     MERGE,
@@ -21,8 +23,10 @@ enum class ImportMode {
  * Ergebnis eines Imports; [unchangedTours] zählt Touren, deren gespeicherte Fassung neuer oder
  * gleich alt war. Bordbuch-Einträge sind unveränderlich, daher gibt es für sie keine Zählung
  * aktualisierter oder unveränderter Einträge. [addedStations] zählt auch die aus alten
- * Stellplatz-Feldern abgeleiteten Übernachtungs-Stationen. Anhänge sind wie Bordbuch-Einträge
- * unveränderlich (nur [addedAttachments], keine Aktualisierung).
+ * Stellplatz-Feldern abgeleiteten Übernachtungs-Stationen. [importedAttachmentFileNames] sind die
+ * Dateinamen der neu angelegten oder samt Datei aktualisierten Anhänge; nur deren Dateien aus einer
+ * ZIP-Sicherung gehören an ihren endgültigen Platz. [updatedAttachments] zählt auch Anhänge, bei denen
+ * nur Beschriftung und Änderungszeit übernommen wurden, weil die Datei fehlte und die Koordinaten gleich waren.
  */
 data class ImportResult(
     val addedTours: Int,
@@ -47,6 +51,8 @@ data class ImportResult(
     val addedHomeLocations: Int = 0,
     val updatedHomeLocations: Int = 0,
     val addedAttachments: Int = 0,
+    val updatedAttachments: Int = 0,
+    val importedAttachmentFileNames: Set<String> = emptySet(),
     val addedTrackPoints: Int = 0,
     val addedLoadItems: Int = 0,
     val updatedLoadItems: Int = 0,
@@ -62,5 +68,14 @@ data class ImportResult(
 
 /** Spielt eine geprüfte Sicherung ein, vollständig oder gar nicht. */
 fun interface BackupImporter {
-    suspend fun import(backup: Backup, mode: ImportMode): ImportResult
+    /**
+     * Spielt [backup] im Modus [mode] ein.
+     *
+     * @param backup geprüfte Sicherung
+     * @param mode Verrechnung mit den vorhandenen Daten
+     * @param availableAttachmentFiles Dateinamen der Anhangsdateien, die der Aufrufer nach dem Import
+     *   an ihren Platz verschieben kann; leer bei einer Sicherung ohne Dateien
+     * @return Zählung und die Dateinamen, deren Dateien zu übernehmen sind
+     */
+    suspend fun import(backup: Backup, mode: ImportMode, availableAttachmentFiles: Set<String>): ImportResult
 }

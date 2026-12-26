@@ -16,7 +16,8 @@ enum class AttachmentOwnerType { STATION, REPAIR, LOG_ENTRY, VEHICLE_DOCUMENT }
  * beide oder keines) und -zeitpunkt ([takenAt]) aus dem Original-EXIF, sonst EXIF-frei; Dokumente
  * werden unverändert mit ihrem ursprünglichen [mimeType] übernommen und haben keine Abmessungen oder
  * Koordinaten. [takenAt] ist ein [LocalDateTime] statt eines [Instant]: EXIF `DateTimeOriginal` ist eine
- * Wanduhrzeit der Kamera ohne verlässliche Zeitzone.
+ * Wanduhrzeit der Kamera ohne verlässliche Zeitzone. [updatedAt] ist der Zeitpunkt der letzten Änderung
+ * von [caption] oder Koordinaten und entscheidet beim Zusammenführen einer Sicherung, welche Fassung gewinnt.
  */
 data class Attachment(
     val id: Long = 0,
@@ -33,6 +34,7 @@ data class Attachment(
     val takenAt: LocalDateTime? = null,
     val caption: String = "",
     val createdAt: Instant,
+    val updatedAt: Instant = createdAt,
 )
 
 /**

@@ -5,6 +5,7 @@ import android.database.SQLException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.restvolt.camperlog.backup.Backup
+import app.restvolt.camperlog.backup.BackupAttachment
 import app.restvolt.camperlog.backup.BackupChecklist
 import app.restvolt.camperlog.backup.BackupDiaryEntry
 import app.restvolt.camperlog.backup.BackupLoadCheckWeighing
@@ -15,6 +16,8 @@ import app.restvolt.camperlog.backup.ImportMode
 import app.restvolt.camperlog.backup.ImportResult
 import app.restvolt.camperlog.backup.decodeBackup
 import app.restvolt.camperlog.ui.FakePaymentMethodRepository
+import app.restvolt.camperlog.domain.Attachment
+import app.restvolt.camperlog.domain.AttachmentOwnerType
 import app.restvolt.camperlog.domain.Checklist
 import app.restvolt.camperlog.domain.ChecklistItem
 import app.restvolt.camperlog.domain.ChecklistTemplate
@@ -100,6 +103,10 @@ class RoomBackupImporterTest {
     private fun checklistTemplateUuid(n: Int) = "60000000-0000-4000-8000-%012d".format(n)
     private fun checklistUuid(n: Int) = "70000000-0000-4000-8000-%012d".format(n)
     private fun homeLocationUuid(n: Int) = "80000000-0000-4000-8000-%012d".format(n)
+    /** Import ohne Anhangsdateien, wie bei einer reinen JSON-Sicherung. */
+    private suspend fun RoomBackupImporter.import(backup: Backup, mode: ImportMode) = import(backup, mode, emptySet())
+
+    private fun attachmentUuid(n: Int) = "b0000000-0000-4000-8000-%012d".format(n)
 
     private fun tour(n: Int, destination: String = "Ziel $n", updatedAt: String = "2026-07-10T10:00:00Z") = Tour(
         uuid = uuid(n),
@@ -210,6 +217,7 @@ class RoomBackupImporterTest {
         checklists: List<BackupChecklist> = emptyList(),
         tracks: List<BackupTrack> = emptyList(),
         homeLocations: List<HomeLocation> = emptyList(),
+        attachments: List<BackupAttachment> = emptyList(),
     ) = Backup(
         exportedAt = Instant.parse("2026-10-04T12:00:00Z"),
         mainCurrency = main,
@@ -227,6 +235,7 @@ class RoomBackupImporterTest {
         checklists = checklists,
         tracks = tracks,
         homeLocations = homeLocations,
+        attachments = attachments,
     )
 
     /** Gespeicherte Touren ohne Datenbank-id, damit sie mit Sicherungs-Touren vergleichbar sind. */
@@ -696,6 +705,217 @@ class RoomBackupImporterTest {
             setOf("Import neu", "Lokal neu", "Import zusätzlich"),
             storedStations().map { it.name }.toSet(),
         )
+    }
+
+    private fun stationAttachment(
+        n: Int,
+        caption: String = "Beschriftung $n",
+        latitude: Double? = null,
+        longitude: Double? = null,
+        updatedAt: String = "2026-07-01T10:00:00Z",
+        sizeBytes: Long = 1000L + n,
+    ) = Attachment(
+        uuid = attachmentUuid(n),
+        ownerType = AttachmentOwnerType.STATION,
+        ownerId = 0,
+        fileName = "aaaaaaaa-bbbb-4ccc-8ddd-%012d.jpg".format(n),
+        mimeType = "image/jpeg",
+        sizeBytes = sizeBytes,
+        width = 800,
+        height = 600,
+        latitude = latitude,
+        longitude = longitude,
+        caption = caption,
+        createdAt = Instant.parse("2026-07-01T10:00:00Z"),
+        updatedAt = Instant.parse(updatedAt),
+    )
+
+    /** Legt Station 1 samt [local] als lokalen Anhang an; liefert die lokale Stations-id. */
+    private suspend fun seedStationWithAttachment(local: Attachment): Long {
+        RoomStationRepository(db, logs).restore(station(1).copy(vehicleId = vehicleId))
+        val stationId = RoomStationRepository(db, logs).allStations().single().id
+        db.attachmentDao().insert(local.copy(ownerId = stationId).toEntity())
+        return stationId
+    }
+
+    private fun attachmentBackup(vararg incoming: Attachment) = backup(
+        tours = emptyList(),
+        vehicles = listOf(BackupVehicle(vehicle(1), emptyList(), emptyList())),
+        stations = listOf(station(1)),
+        stationVehicleUuid = mapOf(stationUuid(1) to vehicleUuid(1)),
+        attachments = incoming.map { BackupAttachment(it, stationUuid(1)) },
+    )
+
+    private suspend fun storedAttachments() = db.attachmentDao().getAll().map { it.toDomain() }
+
+    @Test
+    fun merge_attachments_newerIncomingUpdatesCaptionAndLocationButNotIdentityOwnerOrCreation() = runTest {
+        val stationId = seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z"))
+        val before = storedAttachments().single()
+
+        val incoming = stationAttachment(1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222)
+
+        val result = importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
+
+        assertEquals(1, result.updatedAttachments)
+        assertEquals(0, result.addedAttachments)
+        assertEquals(setOf(incoming.fileName), result.importedAttachmentFileNames)
+        val after = storedAttachments().single()
+        assertEquals(2222L, after.sizeBytes)
+        assertEquals("Neu", after.caption)
+        assertEquals(47.5, after.latitude)
+        assertEquals(11.0, after.longitude)
+        assertEquals(Instant.parse("2026-07-15T10:00:00Z"), after.updatedAt)
+        assertEquals(before.id, after.id)
+        assertEquals(before.uuid, after.uuid)
+        assertEquals(before.createdAt, after.createdAt)
+        assertEquals(stationId, after.ownerId)
+        assertEquals(AttachmentOwnerType.STATION, after.ownerType)
+    }
+
+    @Test
+    fun merge_attachments_incomingCanRemoveALocationAndEmptyACaption() = runTest {
+        seedStationWithAttachment(
+            stationAttachment(1, caption = "Alt", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-10T10:00:00Z"),
+        )
+
+        val incoming = stationAttachment(1, caption = "", updatedAt = "2026-07-15T10:00:00Z")
+
+        importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
+
+        val after = storedAttachments().single()
+        assertEquals("", after.caption)
+        assertNull(after.latitude)
+        assertNull(after.longitude)
+    }
+
+    @Test
+    fun merge_attachments_newerWithoutFileAndSameLocationUpdatesCaptionAndTimeButKeepsSize() = runTest {
+        seedStationWithAttachment(
+            stationAttachment(1, caption = "Alt", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-10T10:00:00Z", sizeBytes = 1111),
+        )
+        val incoming = stationAttachment(
+            1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222,
+        )
+
+        val result = importer.import(attachmentBackup(incoming), ImportMode.MERGE, emptySet())
+
+        assertEquals(1, result.updatedAttachments)
+        assertEquals(emptySet<String>(), result.importedAttachmentFileNames)
+        val after = storedAttachments().single()
+        assertEquals("Neu", after.caption)
+        assertEquals(Instant.parse("2026-07-15T10:00:00Z"), after.updatedAt)
+        assertEquals(1111L, after.sizeBytes)
+        assertEquals(47.5, after.latitude)
+        assertEquals(11.0, after.longitude)
+    }
+
+    @Test
+    fun merge_attachments_newerWithoutFileAndChangedLocationLeavesTheAttachmentUntouchedUntilTheFileComes() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z", sizeBytes = 1111))
+        val before = storedAttachments()
+        val incoming = stationAttachment(
+            1, caption = "Neu", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222,
+        )
+
+        val withoutFile = importer.import(attachmentBackup(incoming), ImportMode.MERGE, emptySet())
+
+        assertEquals(0, withoutFile.updatedAttachments)
+        assertEquals(emptySet<String>(), withoutFile.importedAttachmentFileNames)
+        assertEquals(before, storedAttachments())
+
+        val withFile = importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
+
+        assertEquals(1, withFile.updatedAttachments)
+        assertEquals(setOf(incoming.fileName), withFile.importedAttachmentFileNames)
+        val after = storedAttachments().single()
+        assertEquals("Neu", after.caption)
+        assertEquals(47.5, after.latitude)
+        assertEquals(2222L, after.sizeBytes)
+    }
+
+    @Test
+    fun merge_attachments_newerWithFileThatOnlyChangesTheCaptionStillTakesTheFile() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z", sizeBytes = 1111))
+        val incoming = stationAttachment(1, caption = "Neu", updatedAt = "2026-07-15T10:00:00Z", sizeBytes = 2222)
+
+        val result = importer.import(attachmentBackup(incoming), ImportMode.MERGE, setOf(incoming.fileName))
+
+        assertEquals(setOf(incoming.fileName), result.importedAttachmentFileNames)
+        assertEquals(2222L, storedAttachments().single().sizeBytes)
+    }
+
+    @Test
+    fun merge_attachments_equalIncomingLeavesTheLocalAttachmentUntouched() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Lokal", updatedAt = "2026-07-10T10:00:00Z"))
+        val before = storedAttachments()
+
+        val result = importer.import(
+            attachmentBackup(stationAttachment(1, caption = "Import", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-10T10:00:00Z")),
+            ImportMode.MERGE,
+        )
+
+        assertEquals(0, result.updatedAttachments)
+        assertEquals(0, result.addedAttachments)
+        assertEquals(emptySet<String>(), result.importedAttachmentFileNames)
+        assertEquals(before, storedAttachments())
+    }
+
+    @Test
+    fun merge_attachments_olderIncomingLeavesTheLocalAttachmentUntouched() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Lokal", updatedAt = "2026-07-10T10:00:00Z"))
+        val before = storedAttachments()
+
+        val result = importer.import(
+            attachmentBackup(stationAttachment(1, caption = "Import", latitude = 47.5, longitude = 11.0, updatedAt = "2026-07-05T10:00:00Z")),
+            ImportMode.MERGE,
+        )
+
+        assertEquals(0, result.updatedAttachments)
+        assertEquals(emptySet<String>(), result.importedAttachmentFileNames)
+        assertEquals(before, storedAttachments())
+    }
+
+    @Test
+    fun merge_attachments_unknownUuidIsAddedWithItsFileName() = runTest {
+        seedStationWithAttachment(stationAttachment(1))
+
+        val result = importer.import(attachmentBackup(stationAttachment(1), stationAttachment(2, caption = "Zusätzlich")), ImportMode.MERGE)
+
+        assertEquals(1, result.addedAttachments)
+        assertEquals(0, result.updatedAttachments)
+        assertEquals(setOf(stationAttachment(2).fileName), result.importedAttachmentFileNames)
+        assertEquals(setOf("Beschriftung 1", "Zusätzlich"), storedAttachments().map { it.caption }.toSet())
+    }
+
+    @Test
+    fun merge_attachments_futureUpdatedAtIsCappedAtImportTimeAndDoesNotWinAgain() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Alt", updatedAt = "2026-07-10T10:00:00Z"))
+        val future = stationAttachment(1, caption = "Zukunft", updatedAt = "2150-01-01T00:00:00Z")
+
+        val first = importer.import(attachmentBackup(future), ImportMode.MERGE)
+        val second = importer.import(attachmentBackup(future), ImportMode.MERGE)
+
+        assertEquals(1, first.updatedAttachments)
+        assertEquals(0, second.updatedAttachments)
+        assertEquals(Instant.parse("2026-10-04T12:00:00Z"), storedAttachments().single().updatedAt)
+    }
+
+    @Test
+    fun replace_attachments_keepsTheIncomingUpdatedAtAndNeverCountsUpdates() = runTest {
+        seedStationWithAttachment(stationAttachment(1, caption = "Lokal", updatedAt = "2026-07-10T10:00:00Z"))
+
+        val result = importer.import(
+            attachmentBackup(stationAttachment(1, caption = "Import", updatedAt = "2026-07-05T10:00:00Z")),
+            ImportMode.REPLACE,
+        )
+
+        assertEquals(1, result.addedAttachments)
+        assertEquals(0, result.updatedAttachments)
+        assertEquals(setOf(stationAttachment(1).fileName), result.importedAttachmentFileNames)
+        val stored = storedAttachments().single()
+        assertEquals("Import", stored.caption)
+        assertEquals(Instant.parse("2026-07-05T10:00:00Z"), stored.updatedAt)
     }
 
     @Test

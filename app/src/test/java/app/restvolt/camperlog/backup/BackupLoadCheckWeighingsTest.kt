@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -102,12 +101,6 @@ class BackupLoadCheckWeighingsTest {
         val decoded = success(encodeBackup(backup(entries)))
 
         assertEquals(entries, decoded.vehicles.single().loadCheckWeighings)
-    }
-
-    @Test
-    fun encode_writesTheCurrentFormatVersion() {
-        assertEquals(31, BACKUP_SCHEMA_VERSION)
-        assertTrue("\"schemaVersion\": 31" in encodeBackup(backup(emptyList())))
     }
 
     @Test

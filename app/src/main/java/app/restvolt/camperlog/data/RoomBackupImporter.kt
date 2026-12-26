@@ -45,7 +45,7 @@ class RoomBackupImporter(
     private val paymentMethods: PaymentMethodRepository? = null,
 ) : BackupImporter {
 
-    override suspend fun import(backup: Backup, mode: ImportMode): ImportResult = database.withTransaction {
+    override suspend fun import(backup: Backup, mode: ImportMode, availableAttachmentFiles: Set<String>): ImportResult = database.withTransaction {
         val now = clock.instant()
         val today = LocalDate.now(clock)
         val vehicleDao = database.vehicleDao()
@@ -534,25 +534,13 @@ class RoomBackupImporter(
             }
         }
 
-        // --- Anhänge: unveränderlich wie Bordbuch-Einträge, daher nur anlegen, wenn die uuid noch unbekannt ist ---
         val importedAttachments = backup.attachments.mapNotNull { backupAttachment ->
             val ownerId = backupAttachment.attachment.ownerId(
                 backupAttachment.ownerUuid, stationLocalIdByUuid, repairLocalIdByUuid, logEntryLocalIdByUuid, documentLocalIdByUuid,
             ) ?: return@mapNotNull null
-            backupAttachment.attachment.copy(ownerId = ownerId, createdAt = minOf(backupAttachment.attachment.createdAt, now))
+            backupAttachment.attachment.copy(ownerId = ownerId).notAfter(now)
         }
-        var addedAttachments = 0
-        if (mode == ImportMode.REPLACE) {
-            importedAttachments.forEach { attachmentDao.insert(it.copy(id = 0).toEntity()); addedAttachments++ }
-        } else {
-            val storedAttachmentUuids = attachmentDao.getVersions().mapTo(HashSet()) { it.uuid }
-            for (attachment in importedAttachments) {
-                if (storedAttachmentUuids.add(attachment.uuid)) {
-                    attachmentDao.insert(attachment.copy(id = 0).toEntity())
-                    addedAttachments++
-                }
-            }
-        }
+        val attachmentImport = importAttachments(importedAttachments, mode, availableAttachmentFiles)
 
         // --- Trackpunkte: an die lokale Tour gehängt; schon vorhandene Zeitpunkte bleiben unverändert ---
         var addedTrackPoints = 0
@@ -593,7 +581,9 @@ class RoomBackupImporter(
             updatedChecklists = updatedChecklists,
             addedHomeLocations = addedHomeLocations,
             updatedHomeLocations = updatedHomeLocations,
-            addedAttachments = addedAttachments,
+            addedAttachments = attachmentImport.added,
+            updatedAttachments = attachmentImport.updated,
+            importedAttachmentFileNames = attachmentImport.fileNames,
             addedTrackPoints = addedTrackPoints,
             addedLoadItems = addedLoadItems,
             updatedLoadItems = updatedLoadItems,
@@ -604,6 +594,65 @@ class RoomBackupImporter(
             importedPaymentMethods = importedPaymentMethods,
             skippedPaymentMethods = skippedPaymentMethods,
         )
+    }
+
+    private class AttachmentImport(val added: Int, val updated: Int, val fileNames: Set<String>)
+
+    /**
+     * Gleicht Anhänge über ihre UUID ab: Fehlende werden angelegt, vorhandene übernehmen Beschriftung und
+     * Koordinaten der neueren Fassung.
+     *
+     * @param attachments Anhänge der Sicherung mit lokaler Besitzer-id.
+     * @param mode Bei [ImportMode.REPLACE] wird jeder Anhang neu angelegt.
+     * @param availableAttachmentFiles Dateinamen, zu denen die Sicherung die Datei mitliefert.
+     * @return Zähler und die Dateinamen, deren mitgelieferte Datei an ihren Platz gehört.
+     */
+    private suspend fun importAttachments(
+        attachments: List<Attachment>,
+        mode: ImportMode,
+        availableAttachmentFiles: Set<String>,
+    ): AttachmentImport {
+        val attachmentDao = database.attachmentDao()
+        var added = 0
+        var updated = 0
+        val fileNames = LinkedHashSet<String>()
+        if (mode == ImportMode.REPLACE) {
+            attachments.forEach {
+                attachmentDao.insert(it.copy(id = 0).toEntity())
+                fileNames += it.fileName
+                added++
+            }
+            return AttachmentImport(added, updated, fileNames)
+        }
+        val storedAttachments = attachmentDao.getVersions().associateBy(AttachmentVersionRow::uuid)
+        for (attachment in attachments) {
+            val existing = storedAttachments[attachment.uuid]
+            when {
+                existing == null -> {
+                    attachmentDao.insert(attachment.copy(id = 0).toEntity())
+                    fileNames += attachment.fileName
+                    added++
+                }
+                attachment.updatedAt.toEpochMilli() > existing.updatedAtMillis -> {
+                    val withFile = attachment.fileName in availableAttachmentFiles
+                    // Die Koordinaten stehen auch im EXIF der Datei und dürfen sich nur mit ihr ändern.
+                    val sameLocation = attachment.latitude == existing.latitude && attachment.longitude == existing.longitude
+                    if (withFile || sameLocation) {
+                        attachmentDao.updateFromBackup(
+                            existing.id,
+                            attachment.caption,
+                            attachment.latitude,
+                            attachment.longitude,
+                            attachment.sizeBytes.takeIf { withFile },
+                            attachment.updatedAt.toEpochMilli(),
+                        )
+                        if (withFile) fileNames += attachment.fileName
+                        updated++
+                    }
+                }
+            }
+        }
+        return AttachmentImport(added, updated, fileNames)
     }
 
     /**
@@ -676,6 +725,11 @@ private fun HomeLocation.notAfter(now: Instant): HomeLocation = copy(
 )
 
 private fun Checklist.notAfter(now: Instant): Checklist = copy(
+    createdAt = minOf(createdAt, now),
+    updatedAt = minOf(updatedAt, now),
+)
+
+private fun Attachment.notAfter(now: Instant): Attachment = copy(
     createdAt = minOf(createdAt, now),
     updatedAt = minOf(updatedAt, now),
 )

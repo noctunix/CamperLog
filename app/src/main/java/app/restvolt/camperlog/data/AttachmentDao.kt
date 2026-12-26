@@ -1,5 +1,6 @@
 package app.restvolt.camperlog.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -25,11 +26,15 @@ interface AttachmentDao {
     @Query("SELECT file_name FROM attachments WHERE id = :id")
     suspend fun getFileName(id: Long): String?
 
-    @Query("UPDATE attachments SET latitude = :latitude, longitude = :longitude, size_bytes = COALESCE(:sizeBytes, size_bytes) WHERE id = :id")
-    suspend fun updateLocation(id: Long, latitude: Double, longitude: Double, sizeBytes: Long?)
+    /** Setzt die Koordinaten des Anhangs [id]; [sizeBytes] ist die neue Dateigröße, `null` lässt die gespeicherte unverändert. */
+    @Query(
+        "UPDATE attachments SET latitude = :latitude, longitude = :longitude, size_bytes = COALESCE(:sizeBytes, size_bytes), " +
+            "updated_at = :updatedAtMillis WHERE id = :id",
+    )
+    suspend fun updateLocation(id: Long, latitude: Double, longitude: Double, sizeBytes: Long?, updatedAtMillis: Long)
 
-    @Query("UPDATE attachments SET caption = :caption WHERE id = :id")
-    suspend fun updateCaption(id: Long, caption: String)
+    @Query("UPDATE attachments SET caption = :caption, updated_at = :updatedAtMillis WHERE id = :id")
+    suspend fun updateCaption(id: Long, caption: String, updatedAtMillis: Long)
 
     @Query("DELETE FROM attachments WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -44,13 +49,26 @@ interface AttachmentDao {
     @Query("DELETE FROM attachments")
     suspend fun deleteAll()
 
-    /** uuid und Dateiname aller gespeicherten Anhänge, für den Abgleich beim Import und den Aufräumlauf. */
-    @Query("SELECT uuid, id FROM attachments")
+    /** Übernimmt die änderbaren Felder einer neueren Fassung aus einer Sicherung in den Anhang [id]; [sizeBytes] `null` lässt die gespeicherte Größe unverändert. */
+    @Query(
+        "UPDATE attachments SET caption = :caption, latitude = :latitude, longitude = :longitude, " +
+            "size_bytes = COALESCE(:sizeBytes, size_bytes), updated_at = :updatedAtMillis WHERE id = :id",
+    )
+    suspend fun updateFromBackup(id: Long, caption: String, latitude: Double?, longitude: Double?, sizeBytes: Long?, updatedAtMillis: Long)
+
+    /** id, Änderungszeit und Koordinaten aller gespeicherten Anhänge nach UUID, für den Abgleich beim Import. */
+    @Query("SELECT uuid, id, updated_at, latitude, longitude FROM attachments")
     suspend fun getVersions(): List<AttachmentVersionRow>
 
     @Query("SELECT file_name FROM attachments")
     suspend fun getAllFileNames(): List<String>
 }
 
-/** Stand eines gespeicherten Anhangs für den Import-Abgleich; Anhänge sind unveränderlich, daher reicht die id. */
-data class AttachmentVersionRow(val uuid: String, val id: Long)
+/** Stand eines gespeicherten Anhangs für den Import-Abgleich. */
+data class AttachmentVersionRow(
+    val uuid: String,
+    val id: Long,
+    @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
+    val latitude: Double?,
+    val longitude: Double?,
+)

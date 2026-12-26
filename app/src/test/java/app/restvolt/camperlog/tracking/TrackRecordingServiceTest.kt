@@ -187,6 +187,7 @@ class TrackRecordingServiceTest {
             (app as CamperLogApp).backupImporter.import(
                 Backup(exportedAt = Instant.EPOCH, mainCurrency = Currency.getInstance("EUR"), rates = emptyList(), tours = emptyList()),
                 ImportMode.REPLACE,
+                emptySet(),
             )
         }
 

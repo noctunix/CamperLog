@@ -292,7 +292,7 @@ class BackupTest {
         val text = encodeBackup(running)
         val decoded = success(text)
 
-        assert("\"schemaVersion\": 31" in text)
+        assert("\"schemaVersion\": 32" in text)
         assert("\"endDate\": null" in text)
         assertEquals(null, decoded.tours.single().endDate)
     }
@@ -302,7 +302,7 @@ class BackupTest {
         val old = applyAll(
             encodeBackup(backup),
             listOf(
-                "\"schemaVersion\": 31" to "\"schemaVersion\": 10",
+                "\"schemaVersion\": 32" to "\"schemaVersion\": 10",
                 "\"endDate\": \"2026-07-14\"," to "",
             ),
         )
@@ -655,7 +655,7 @@ class BackupTest {
         assert("\"amount\": \"1234.56\"" in text)
         assert("\"amount\": \"3200.00\"" in text)
         assert("\"amount\": \"1500\"" in text)
-        assert("\"schemaVersion\": 31" in text)
+        assert("\"schemaVersion\": 32" in text)
         assert("\"format\": \"camperlog-backup\"" in text)
     }
 
@@ -690,13 +690,13 @@ class BackupTest {
 
     @Test
     fun decode_rejectsNewerVersion() {
-        assertEquals(BackupError.NEWER_VERSION, failure(encodedWith("\"schemaVersion\": 31", "\"schemaVersion\": 32"))?.error)
+        assertEquals(BackupError.NEWER_VERSION, failure(encodedWith("\"schemaVersion\": 32", "\"schemaVersion\": 33"))?.error)
     }
 
     @Test
     fun decode_rejectsMissingOrInvalidVersion() {
         listOf("\"schemaVersion\": 0", "\"schemaVersion\": \"1\"", "\"schemaVersion\": 1.5", "\"v\": 1").forEach {
-            assertEquals(it, BackupError.INVALID_DATA, failure(encodedWith("\"schemaVersion\": 31", it))?.error)
+            assertEquals(it, BackupError.INVALID_DATA, failure(encodedWith("\"schemaVersion\": 32", it))?.error)
         }
     }
 
@@ -1094,7 +1094,7 @@ class BackupTest {
         val legacyText = applyAll(
             encodeBackup(stationBackup),
             listOf(
-                "\"schemaVersion\": 31" to "\"schemaVersion\": 23",
+                "\"schemaVersion\": 32" to "\"schemaVersion\": 23",
                 "\"wifiCostIsExpense\": false," to "",
             ),
         )
@@ -1109,12 +1109,12 @@ class BackupTest {
                 costs = listOf(StationCost(CostCategory.WIFI, Money(350, eur))),
             )),
         )
-        val localVersion24 = encodeBackup(expenseBackup).replace("\"schemaVersion\": 31", "\"schemaVersion\": 24")
+        val localVersion24 = encodeBackup(expenseBackup).replace("\"schemaVersion\": 32", "\"schemaVersion\": 24")
         assertEquals(true, success(localVersion24).stations.single().wifiCostIsExpense)
         assertEquals(CostCategory.WIFI, success(localVersion24).stations.single().costs.single().category)
 
         val publishedVersion24 = encodeBackup(stationBackup)
-            .replace("\"schemaVersion\": 31", "\"schemaVersion\": 24")
+            .replace("\"schemaVersion\": 32", "\"schemaVersion\": 24")
             .replace("\"wifiCostIsExpense\": false,", "")
         assertEquals(false, success(publishedVersion24).stations.single().wifiCostIsExpense)
     }
@@ -1123,7 +1123,7 @@ class BackupTest {
     fun decode_requiresWifiExpenseFlagOnlyStartingWithVersion26() {
         val withLegacyFlag = applyAll(
             encodeBackup(stationBackup),
-            listOf("\"schemaVersion\": 31" to "\"schemaVersion\": 23"),
+            listOf("\"schemaVersion\": 32" to "\"schemaVersion\": 23"),
         )
         assertEquals(BackupError.INVALID_DATA, failure(withLegacyFlag)?.error)
 
@@ -1136,7 +1136,7 @@ class BackupTest {
         val legacyWifiCategory = applyAll(
             encodeBackup(wifiCategoryBackup),
             listOf(
-                "\"schemaVersion\": 31" to "\"schemaVersion\": 23",
+                "\"schemaVersion\": 32" to "\"schemaVersion\": 23",
                 "\"wifiCostIsExpense\": false," to "",
             ),
         )
@@ -1149,7 +1149,7 @@ class BackupTest {
         val text = applyAll(
             encodeBackup(olderBackup),
             listOf(
-                "\"schemaVersion\": 31" to "\"schemaVersion\": 23",
+                "\"schemaVersion\": 32" to "\"schemaVersion\": 23",
                 "\"wifiQuality\": \"OK\"," to "",
                 "\"wifiCostCurrency\": \"EUR\"," to "",
                 "\"wifiCostAmount\": \"3.50\"," to "",

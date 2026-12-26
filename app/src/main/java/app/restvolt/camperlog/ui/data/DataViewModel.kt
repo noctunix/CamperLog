@@ -366,9 +366,10 @@ class DataViewModel(
     /**
      * Spielt die vorgemerkte Sicherung im Modus [mode] ein. Läuft im [viewModelScope], damit ein
      * Konfigurationswechsel den Import weder abbricht noch doppelt startet. Bei Erfolg werden die
-     * Dateien einer ZIP-Sicherung (siehe [PendingImport.stagedFiles]) an ihren endgültigen Platz
-     * verschoben, die Sicherung verworfen und [message] gesetzt; bei einem Fehler bleibt sie mit
-     * [PendingImport.failed] stehen, ihre Zwischenablage bleibt für einen erneuten Versuch liegen.
+     * Dateien einer ZIP-Sicherung (siehe [PendingImport.stagedFiles]), die zu neu angelegten oder
+     * aktualisierten Anhängen gehören, an ihren endgültigen Platz verschoben, die Sicherung verworfen
+     * und [message] gesetzt; bei einem Fehler bleibt sie mit [PendingImport.failed] stehen, ihre
+     * Zwischenablage bleibt für einen erneuten Versuch liegen.
      */
     fun startImport(mode: ImportMode) {
         val pending = _pendingImport.value ?: return
@@ -376,9 +377,10 @@ class DataViewModel(
         _pendingImport.value = pending.copy(running = true, failed = false)
         viewModelScope.launch {
             try {
-                val result = importer.import(pending.backup, mode)
-                val missingFiles = if (pending.stagedFiles.isNotEmpty()) {
-                    withContext(background) { commitStagedAttachmentFiles(attachmentFileStore, pending.stagedFiles) }
+                val result = importer.import(pending.backup, mode, pending.stagedFiles.keys)
+                val filesToCommit = pending.stagedFiles.filterKeys { it in result.importedAttachmentFileNames }
+                val missingFiles = if (filesToCommit.isNotEmpty()) {
+                    withContext(background) { commitStagedAttachmentFiles(attachmentFileStore, filesToCommit) }
                 } else {
                     0
                 }
