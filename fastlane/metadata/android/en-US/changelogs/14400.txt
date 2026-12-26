@@ -1,5 +1,7 @@
-• Added: four home screen widgets – current tour (with stop and diary entry), logbook with undo, tickable checklist, track recording
-• Added: load planner templates, axle relief hints, check weighings and "start profile as checklist"
-• Added: tyre load index per axle, checked against the axle loads
-• Added: launcher shortcut "Checklist" and up to four selectable fields on the tour cards
+• Added: four home screen widgets – current tour, logbook with undo, tickable checklist, track recording
+• Added: load planner templates, axle relief hints, check weighings; start a profile as checklist
+• Added: tyre load index per axle, "Checklist" shortcut, selectable tour card fields
+• Added: gaps in a track are explained
+• Works better with TalkBack
+• Fixed: a backup with a photo located afterwards could not be restored
 • Fixed: resuming a recording asks for a missing location permission
