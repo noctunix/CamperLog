@@ -45,10 +45,12 @@ import app.restvolt.camperlog.ui.defaultVehicle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -677,7 +679,9 @@ class DataViewModelTest {
 
         viewModel.startImport(ImportMode.MERGE)
 
-        assertEquals(0, (viewModel.message.value as DataMessage.Imported).missingAttachmentFiles)
+        // Die Dateien werden auf Dispatchers.IO verschoben; die Meldung folgt erst danach.
+        val message = withTimeout(5_000) { viewModel.message.first { it != null } }
+        assertEquals(0, (message as DataMessage.Imported).missingAttachmentFiles)
         assertEquals(listOf(setOf(wonName, keptName)), importer.availableFiles)
         assertEquals(incomingWon.toList(), fileStore.file(wonName).readBytes().toList())
         assertEquals(localKept.toList(), fileStore.file(keptName).readBytes().toList())
